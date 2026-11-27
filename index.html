@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>도트리 · 나만의 크리스마스 트리 QR</title>
+    <meta name="description" content="도트로 나만의 크리스마스 트리를 꾸미고, QR로 바꿔서 마음을 전해보세요." />
+    <meta property="og:title" content="크리스마스 트리가 도착했어요 🎄" />
+    <meta property="og:description" content="열어서 트리를 탭해보세요. 도트리로 나만의 트리도 만들 수 있어요." />
+    <meta name="theme-color" content="#07120d" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23f' d='M3 0h2v1H3z'/%3E%3Cpath fill='%232b9a4c' d='M3 1h2v1H3zM2 2h4v1H2zM2 3h4v1H2zM1 4h6v1H1zM0 5h8v1H0z'/%3E%3Cpath fill='%23ff3b3b' d='M4 3h1v1H4zM2 5h1v1H2z'/%3E%3Cpath fill='%236b3f22' d='M3 6h2v2H3z'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <main class="stage" id="stage">
+        <canvas id="c" aria-label="크리스마스 트리"></canvas>
+        <header class="top">
+          <a class="logo" href="./"><span class="logo-star">✦</span> 도트리</a>
+          <div class="top-right">
+            <span class="pill" id="hint"></span>
+            <button class="pill music" id="musicBtn" type="button" aria-pressed="false">♪ 음악 켜기</button>
+            <button class="pill music" id="nextBtn" type="button" aria-label="다음 곡" hidden>다음 곡 ▸</button>
+          </div>
+        </header>
+
+        <div class="note-pop" id="notePop" hidden>
+          <div class="note-paper">
+            <p class="note-text" id="noteText"></p>
+            <button class="btn small" id="noteClose" type="button">닫기</button>
+          </div>
+        </div>
+
+        <div class="bottom-ui">
+          <div class="preview-bar" id="previewBar" hidden>
+          <span>👀 받는 사람에게 이렇게 보여요</span>
+          <button class="btn small primary" id="previewExit" type="button">← 꾸미기로 돌아가기</button>
+        </div>
+          <div class="letter" id="letter" hidden>
+            <span class="letter-stamp" aria-hidden="true"></span>
+            <p class="letter-to" id="letterTo"></p>
+            <p class="letter-msg" id="letterMsg"></p>
+            <p class="letter-from" id="letterFrom"></p>
+          </div>
+          <div class="card" id="card" hidden>
+            <p class="card-to" id="cardTo"></p>
+            <p class="card-msg" id="cardMsg"></p>
+            <p class="card-from" id="cardFrom"></p>
+            <div class="card-actions">
+              <button class="btn" id="cardQR" type="button">QR 보기</button>
+              <a class="btn primary" id="cardMake" href="./">나도 트리 만들기</a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="panel" id="panel">
+        <div class="panel-body">
+          <section>
+            <h3>컬러</h3>
+            <div class="swatches" id="swatches"></div>
+          </section>
+
+          <section>
+            <h3>장식 붙이기</h3>
+            <div class="seg" data-key="tool">
+              <button data-v="deco" type="button">붙이기</button>
+              <button data-v="erase" type="button">지우개</button>
+              <button data-v="rotate" type="button">돌려보기</button>
+            </div>
+            <div class="orn-grid" id="ornGrid"></div>
+            <div id="cardOpts" hidden>
+              <input id="cardText" maxlength="20" placeholder="카드에 쓸 말 (20자) → 트리를 눌러 붙이기" autocomplete="off" />
+            </div>
+            <div class="row between">
+              <button class="btn small" id="undo" type="button">↶ 되돌리기</button>
+              <span class="note" id="decoCount"></span>
+            </div>
+            <div class="quick">
+              <button class="chip" id="autoDeco" type="button">✦ 자동으로 꾸미기</button>
+              <button class="chip" id="clearDecos" type="button">모두 떼기</button>
+            </div>
+          </section>
+
+          <section>
+            <h3>트리</h3>
+            <div class="field">
+              <span class="label">꼭대기</span>
+              <div class="seg small" data-key="topper">
+                <button data-v="star" type="button">별</button>
+                <button data-v="heart" type="button">하트</button>
+                <button data-v="none" type="button">없음</button>
+              </div>
+            </div>
+            <div class="row">
+              <label class="switch"><input type="checkbox" id="lights" /><span></span>반짝이는 전구 줄</label>
+            </div>
+          </section>
+
+          <section>
+            <h3>음악</h3>
+            <div class="songs" id="songs"></div>
+            <p class="note">여러 곡을 고르면 순서대로 이어서 나와요. 고른 음악은 받는 사람 화면에서도 그대로 나와요. 음악을 켜두면 전구가 박자에 맞춰 반짝여요.</p>
+          </section>
+
+          <section>
+            <h3>받는 사람에게 보일 메시지</h3>
+            <input id="to" maxlength="12" placeholder="받는 사람 (예: 지민)" autocomplete="off" />
+            <textarea id="msg" maxlength="60" rows="3" placeholder="전하고 싶은 말 (최대 60자)"></textarea>
+            <input id="from" maxlength="12" placeholder="보내는 사람" autocomplete="off" />
+          </section>
+        </div>
+
+        <div class="dock">
+          <button class="btn primary huge" id="qrBtn" type="button">QR로 보기</button>
+          <div class="grid2">
+            <button class="btn" id="previewBtn" type="button">받는 사람 미리보기</button>
+            <button class="btn" id="save" type="button">QR 이미지 저장</button>
+          </div>
+          <p class="note center" id="qrInfo"></p>
+        </div>
+      </aside>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

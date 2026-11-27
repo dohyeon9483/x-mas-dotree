@@ -1,0 +1,21 @@
+{
+  "name": "dotree",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check:qr": "node scripts/qr-check.mjs"
+  },
+  "dependencies": {
+    "galmuri": "^2.40.3",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "vite": "^8.4.0"
+  }
+}
