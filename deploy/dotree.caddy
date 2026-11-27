@@ -1,0 +1,55 @@
+# /etc/caddy/sites/dotree.caddy — 행복저금통 Caddyfile 맨 아래의 `import /etc/caddy/sites/*.caddy` 가 불러옵니다.
+# 정적 파일만 내보내는 사이트라 서버 부담이 아주 작습니다. HTTPS 인증서는 Caddy가 자동 발급합니다.
+x-mas-dotree.duckdns.org {
+	root * /var/www/dotree
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=15552000"
+
+	# 사용량 이벤트(/e/open 등): 아무것도 저장하지 않고 204만. 횟수는 아래 접속 기록으로 셉니다.
+	handle /e/* {
+		respond 204
+	}
+
+	# 집계된 숫자(서버의 dotree-stats가 10분마다 만듦)
+	handle /stats.json {
+		root * /var/lib/dotree
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	handle {
+		# 파일 이름에 해시가 붙은 assets는 1년 캐시, 페이지는 매번 새로 확인
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+
+	# 접속 기록: 편지가 담긴 주소(?t=, &d=)는 지우고, IP는 앞부분만 남깁니다. 14일 뒤 삭제.
+	log {
+		output file /var/log/caddy/dotree.log {
+			roll_size 20MiB
+			roll_keep_for 336h
+		}
+		format filter {
+			fields {
+				request>uri query {
+					delete t
+					delete d
+				}
+				request>remote_ip ip_mask {
+					ipv4 16
+					ipv6 32
+				}
+				request>client_ip ip_mask {
+					ipv4 16
+					ipv6 32
+				}
+				request>headers delete
+				resp_headers delete
+			}
+		}
+	}
+}
+

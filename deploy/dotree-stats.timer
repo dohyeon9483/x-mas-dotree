@@ -1,0 +1,10 @@
+# /etc/systemd/system/dotree-stats.timer — 10분마다 집계
+[Unit]
+Description=dotree usage stats every 10 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

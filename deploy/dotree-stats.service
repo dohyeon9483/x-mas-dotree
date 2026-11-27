@@ -1,0 +1,10 @@
+# /etc/systemd/system/dotree-stats.service — 접속 기록에서 사용량 숫자만 집계
+[Unit]
+Description=dotree usage stats
+
+[Service]
+Type=oneshot
+User=caddy
+Group=caddy
+ExecStart=/usr/bin/node /opt/dotree/stats.mjs
+Nice=10

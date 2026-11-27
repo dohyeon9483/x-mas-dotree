@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>도트리 사용 현황</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23f' d='M3 0h2v1H3z'/%3E%3Cpath fill='%232b9a4c' d='M3 1h2v1H3zM2 2h4v1H2zM2 3h4v1H2zM1 4h6v1H1zM0 5h8v1H0z'/%3E%3Cpath fill='%236b3f22' d='M3 6h2v2H3z'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1><span class="star">✦</span> 도트리 사용 현황</h1>
+        <p class="sub" id="updated">불러오는 중…</p>
+      </header>
+
+      <section class="tiles" id="tiles"></section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>날짜별</h2>
+          <div class="legend"><span class="sw open"></span>트리 만들러 옴 <span class="sw view"></span>받은 트리 열어봄</div>
+        </div>
+        <div class="chart" id="chart"></div>
+      </section>
+
+      <section class="panel">
+        <h2>자세히</h2>
+        <div class="table-wrap"><table id="table"></table></div>
+      </section>
+
+      <p class="foot">숫자만 셉니다. 편지·트리 내용·이름은 저장하지 않고, 같은 사람이 여러 번 열면 여러 번으로 세요.</p>
+    </main>
+    <script type="module" src="/src/stats.js"></script>
+  </body>
+</html>

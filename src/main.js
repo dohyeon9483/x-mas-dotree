@@ -6,6 +6,7 @@ import { buildRaw, normalize, anchorable, autoDecorate, MAX_DECOS, MAX_CARDS } f
 import { decodeState, shareUrl, makeQR, qrPoints, exportCard } from './share.js';
 import { contrastMapper } from './color.js';
 import { TreeScene } from './scene.js';
+import { track } from './track.js';
 import { Music, SONGS } from './music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -85,6 +86,7 @@ function refresh() {
 
 function toggleQR() {
   const on = scene.toggle();
+  if (on) track('qr');
   music.sfx(on ? 'toQR' : 'toTree');
   $('qrBtn').textContent = on ? '트리로 돌아가기' : 'QR로 보기';
   $('cardQR').textContent = on ? '트리 보기' : 'QR 보기';
@@ -289,6 +291,7 @@ function bindEditor() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast('QR 이미지를 저장했어요');
+    track('save', { once: false });
   });
 }
 
@@ -322,6 +325,7 @@ $('cardQR').addEventListener('click', toggleQR);
 // ---------- 받는 사람 화면 미리보기 ----------
 // 공유 링크를 연 사람이 보게 될 화면을 이 페이지 안에서 그대로 보여줌
 function enterPreview() {
+  track('preview');
   previewing = true;
   if (scene.showQR) toggleQR();
   $('notePop').hidden = true;
@@ -347,6 +351,7 @@ $('previewBtn')?.addEventListener('click', enterPreview);
 $('previewExit').addEventListener('click', exitPreview);
 // 미리보기 중 '나도 트리 만들기'는 실제로 이동하지 않음
 $('cardMake').addEventListener('click', (e) => {
+  if (viewing) track('make');
   if (!previewing) return;
   e.preventDefault();
   toast('받는 사람은 여기서 자기 트리를 만들러 가요');
@@ -356,6 +361,7 @@ pal = PALETTES[st.pal];
 scene.setTool(ui.tool);
 if (viewing) setupViewer();
 else bindEditor();
+track(viewing ? 'view' : 'open');
 refresh();
 
 // ---------- 키보드 ← → 로 돌리기 ----------
