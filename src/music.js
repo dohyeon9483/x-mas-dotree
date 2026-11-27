@@ -4,6 +4,10 @@
 // - 편성: 일렉트릭 피아노 멜로디 · 부드러운 베이스 · 현악 패드 · 피아노 화음 · 셰이커/썰매방울(살짝) · 끝부분 글로켄슈필 · 리버브
 // - 스타일: upbeat(4박, 2·4박 방울), waltz(3박 쿵짝짝), calm(오르골 셀레스타 + 현악)
 
+// 폰(터치 기기)에서는 소리가 끊기지 않게 가볍게: 큰 오디오 버퍼, 짧은 리버브, 적은 발진기, 넉넉한 예약 시간
+const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const LOOKAHEAD = MOBILE ? 1.0 : 0.5; // 이만큼 앞까지 미리 예약 → 화면이 잠깐 버벅여도 박자가 안 밀림
+
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 // 'F#4' → MIDI 번호
 function midi(n) {
@@ -268,7 +272,7 @@ export class Music {
   }
 
   init() {
-    const ctx = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const ctx = (this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: MOBILE ? 'playback' : 'interactive' }));
     ctx.addEventListener('statechange', () => this.onChange?.());
     // 마스터: 컴프레서로 음량을 고르게
     this.comp = ctx.createDynamicsCompressor();
@@ -282,7 +286,7 @@ export class Music {
     warm.type = 'highshelf'; warm.frequency.value = 5000; warm.gain.value = -5;
     this.comp.connect(warm).connect(this.out).connect(ctx.destination);
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = impulse(ctx);
+    this.reverb.buffer = impulse(ctx, MOBILE ? 1.5 : 3);
     const wet = ctx.createGain();
     wet.gain.value = 0.4;
     this.reverb.connect(wet).connect(this.comp);
@@ -368,7 +372,17 @@ export class Music {
   // 0.3초 앞까지 미리 예약 (탭이 바빠도 박자가 밀리지 않게)
   schedule() {
     if (this.ctx.state !== 'running') return;
-    const ahead = this.ctx.currentTime + 0.3;
+    const now = this.ctx.currentTime;
+    // 화면이 오래 멈춰서 예약이 늦었으면, 밀린 음을 한꺼번에 쏟아내지('뚜둑') 말고 곡 전체를 그만큼 뒤로 미룸
+    const late = now + 0.06 - Math.min(this.bar.i < this.song.bars.length ? this.bar.t : Infinity, ...this.tracks.map((tr) => (tr.i < tr.notes.length ? tr.t : Infinity)));
+    if (late > 0 && Number.isFinite(late)) {
+      for (const tr of this.tracks) tr.t += late;
+      this.bar.t += late;
+      this.songEnd += late;
+      const mk = this.marks[this.marks.length - 1];
+      if (mk) { mk.t0 += late; mk.end += late; }
+    }
+    const ahead = now + LOOKAHEAD;
     for (const tr of this.tracks) {
       while (tr.i < tr.notes.length && tr.t < ahead) {
         const [n, b] = tr.notes[tr.i++];
@@ -429,8 +443,11 @@ export class Music {
     const [t, vel] = this.human(t0, vel0);
     const f = hz(m);
     const g = ctx.createGain();
-    const pan = ctx.createStereoPanner();
-    g.connect(pan).connect(this.bus);
+    if (voice === 'glock') { // 글로켄슈필만 살짝 오른쪽 (나머지는 가운데 → 노드 하나 절약)
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = 0.3;
+      g.connect(pan).connect(this.bus);
+    } else g.connect(this.bus);
     const osc = (type, freq, amp, dest, stopAt) => {
       const o = ctx.createOscillator(), og = ctx.createGain();
       o.type = type; o.frequency.value = freq; og.gain.value = amp;
@@ -464,7 +481,6 @@ export class Music {
       for (const [mul, amp] of [[1, 1], [2, 0.3], [4, 0.06]]) osc('sine', f * mul, amp, g, stopAt);
     } else if (voice === 'glock') {
       // 글로켄슈필: 마지막 부분에서만 가끔 반짝
-      pan.pan.value = 0.3;
       const stopAt = t + 1.1;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.035 * vel, t + 0.003);
@@ -500,7 +516,7 @@ export class Music {
     lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 0.2;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(level, t + Math.min(0.5, dur * 0.4));
+    g.gain.linearRampToValueAtTime(level * (MOBILE ? 1.6 : 1), t + Math.min(0.5, dur * 0.4));
     g.gain.setTargetAtTime(0.0001, t + dur - 0.05, 0.25);
     lp.connect(g).connect(this.bus);
     const stopAt = t + dur + 1.2;
@@ -511,7 +527,7 @@ export class Music {
       const pan = ctx.createStereoPanner();
       pan.pan.value = [-0.45, 0, 0.45][k];
       pan.connect(lp);
-      for (const det of [-7, 7]) {
+      for (const det of MOBILE ? [0] : [-7, 7]) {
         const o = ctx.createOscillator();
         o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det;
         o.connect(pan);

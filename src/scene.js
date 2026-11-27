@@ -65,6 +65,8 @@ function moonTexture(n = 12) {
   return tex;
 }
 
+// 폰(터치 기기)에서는 가볍게: 낮은 해상도 배율, 안티앨리어싱 끔, 단순한 큐브
+const LITE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const SKY_D = 400; // 밤하늘까지의 거리 (카메라 기준 — 항상 트리 뒤)
 
 export class TreeScene {
@@ -72,8 +74,8 @@ export class TreeScene {
   constructor(canvas, handlers = {}) {
     this.canvas = canvas;
     this.h = handlers;
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true }));
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' }));
+    r.setPixelRatio(Math.min(window.devicePixelRatio, LITE ? 1.5 : 2));
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(35, 1, 1, 600);
@@ -90,10 +92,10 @@ export class TreeScene {
     this.scene.add(rim);
 
     // 트리 도트: 모서리가 둥근 큐브 / 장식 도트: 반짝이는 구슬
-    this.cubeGeo = new RoundedBoxGeometry(1, 1, 1, 2, 0.13);
+    this.cubeGeo = new RoundedBoxGeometry(1, 1, 1, LITE ? 1 : 2, 0.13);
     this.cubeMat = new THREE.MeshLambertMaterial();
     this.sharpGeo = new THREE.BoxGeometry(1, 1, 1); // QR용: 모서리가 각진 큐브 (둥근 모서리는 스캔 실패)
-    this.beadGeo = new THREE.SphereGeometry(0.5, 16, 12);
+    this.beadGeo = LITE ? new THREE.SphereGeometry(0.5, 10, 8) : new THREE.SphereGeometry(0.5, 16, 12);
     this.beadMat = new THREE.MeshPhongMaterial({ shininess: 90, specular: 0x777777 });
     this.wireMat = new THREE.MeshPhongMaterial({ color: 0xc9a24a, shininess: 70, specular: 0x888888, transparent: true });
     this.mesh = null;
@@ -254,6 +256,8 @@ export class TreeScene {
       A.ph[i] = tp.ph ?? 0;
       A.spin[i] = (rnd() - 0.5) * 6;
     }
+    A.twList = Int32Array.from(A.tw.reduce((l, v, i) => (v ? (l.push(i), l) : l), [])); // 반짝이는 도트만
+    this.dirty = true;
   }
 
   makeInstanced(geo, mat, n) {
@@ -469,7 +473,7 @@ export class TreeScene {
 
   // 후처리: 밝은 전구·별에만 빛 번짐(블룸)
   initPost() {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.5, BLOOM_THRESHOLD);
@@ -598,7 +602,7 @@ export class TreeScene {
     const auto = this.tool === 'rotate' ? 0.4 : 0; // 꾸미는 중엔 자동 회전 멈춤
     this.angle += dt * auto * (1 - P) + this.spin * dt * (1 - P);
     if (this.hold) this.spin = this.hold * 2.2;
-    else this.spin *= Math.pow(0.04, dt);
+    else if (Math.abs((this.spin *= Math.pow(0.04, dt))) < 0.002) this.spin = 0;
 
     if (this.mesh && this.A) this.updateInstances(P);
 
@@ -646,6 +650,26 @@ export class TreeScene {
     const time = this.time;
     const beat = this.beat || 0;
     const hov = P < 0.01 ? this.hover : -1;
+    // 트리가 가만히 있을 땐(꾸미는 중) 위치 계산을 건너뛰고 반짝이는 전구·별의 색만 갱신
+    const still = !this.dirty && P === 0 && hov < 0 && this._lh < 0 && this._la === this.angle;
+    this._la = this.angle; this._lh = hov;
+    if (still) {
+      for (const i of this.A.twList) {
+        const i3 = i * 3;
+        const k = tw[i] === 1
+          ? GLOW * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 3.2 + ph[i]))) * (1 + 0.5 * beat)
+          : 1.25 + 0.35 * (0.5 + 0.5 * Math.sin(time * 2 - ph[i])) + 0.5 * beat;
+        c.setRGB(tc[i3] * k, tc[i3 + 1] * k, tc[i3 + 2] * k);
+        this.mesh.setColorAt(i, c);
+        this.sharp.setColorAt(i, c);
+        if (bi[i] >= 0) this.beads.setColorAt(bi[i], c);
+      }
+      this.mesh.instanceColor.needsUpdate = true;
+      this.sharp.instanceColor.needsUpdate = true;
+      if (this.beads.instanceColor) this.beads.instanceColor.needsUpdate = true;
+      return;
+    }
+    this.dirty = false;
     const hk = 0.55 + 0.45 * Math.sin(time * 8);
     const hcol = this.tool === 'erase' ? this._white : this.brush;
     for (let i = 0; i < this.N; i++) {

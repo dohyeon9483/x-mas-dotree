@@ -289,3 +289,7 @@ input:focus, textarea:focus { border-color: var(--ui); }
   .letter { padding: 12px 16px 10px; }
   .letter-msg { font-size: 14px; line-height: 26px; min-height: 52px; }
 }
+
+/* 링크로 공유하기: 카톡 등으로 바로 보내는 주된 공유 방법 */
+.btn.share { border-color: var(--ui); color: var(--ui); font-weight: 700; }
+.btn.share:hover { background: var(--ui); color: #0b0d11; }

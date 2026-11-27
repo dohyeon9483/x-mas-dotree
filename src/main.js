@@ -290,18 +290,60 @@ function bindEditor() {
     a.download = `dotree-${st.to || 'xmas'}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast('QR 이미지를 저장했어요');
+    toast('QR 이미지를 저장했어요 · 카톡엔 링크도 같이 보내면 바로 열려요', 3200);
     track('save', { once: false });
+  });
+
+  // 링크 공유: 폰에선 공유 창(카톡 등)이 바로 뜨고, 안 되는 곳에선 복사로
+  $('shareBtn').addEventListener('click', async () => {
+    const url = shareUrl(st);
+    const text = `${st.to ? `${st.to}에게 ` : ''}크리스마스 트리 카드가 도착했어요 🎄${st.from ? `\nFrom. ${st.from}` : ''}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: '도트리 크리스마스 카드', text, url });
+        track('share', { once: false });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return; // 공유 창을 그냥 닫음
+      }
+    }
+    if (await copyText(`${text}\n${url}`)) {
+      toast('공유 문구와 링크를 복사했어요 · 카톡에 붙여넣기 하세요', 3000);
+      track('copy', { once: false });
+    }
+  });
+  $('copyBtn').addEventListener('click', async () => {
+    if (await copyText(shareUrl(st))) {
+      toast('링크를 복사했어요 · 카톡에 붙여넣기 하세요', 2600);
+      track('copy', { once: false });
+    }
   });
 }
 
+// 클립보드 복사 (권한이 없거나 오래된 브라우저면 예전 방식으로)
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) toast('복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요', 3000);
+    return ok;
+  }
+}
+
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 1800) {
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 // ---------- viewer ----------
