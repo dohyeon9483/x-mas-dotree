@@ -24,9 +24,16 @@ let strokeFirst = false;
 let previewing = false; // 받는 사람 화면 미리보기 중
 const asViewer = () => viewing || previewing;
 
+// 처음 온 사람마다 다른 트리: 컬러·꼭대기·장식 배치·장식 수·음악을 무작위로 (전구 줄은 항상 켬)
 function makeDefault() {
-  const s = { pal: 'classic', topper: 'star', lights: true, seed: newSeed(), decos: [], cards: [], songs: [0], to: '', msg: '', from: '' };
-  s.decos = autoDecorate(buildRaw(s, PALETTES.classic), s.seed, 12);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const pal = pick(PAL_KEYS);
+  const songs = SONGS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 2); // 무작위 2곡
+  const s = {
+    pal, topper: pick(['star', 'star', 'heart']), lights: true, seed: newSeed(),
+    decos: [], cards: [], songs, to: '', msg: '', from: '',
+  };
+  s.decos = autoDecorate(buildRaw(s, PALETTES[pal]), s.seed, 10 + Math.floor(Math.random() * 7));
   return s;
 }
 function loadDraft() {
