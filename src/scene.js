@@ -172,7 +172,14 @@ export class TreeScene {
     }
     S.live = 1.4;
   }
-  setLift(f) { this.lift = f; this.resize(); } // 화면 아래가 카드로 가려질 때 트리를 위로
+  setLift(f) { this.lift = f; this.frameInset = null; this.resize(); }
+  // 트리를 화면 위·아래의 다른 요소(전광판·버튼·카드)가 차지한 자리(px)를 뺀 빈 공간 안에 딱 맞춤
+  setFrame(top, bottom) {
+    const f = this.frameInset;
+    if (f && Math.abs(f.top - top) < 1 && Math.abs(f.bottom - bottom) < 1) return;
+    this.frameInset = { top, bottom };
+    this.resize();
+  } // 화면 아래가 카드로 가려질 때 트리를 위로
   // 배경: 가운데가 밝은 그라디언트 + 가장자리 비네트
   setBackground(bg, bg2) {
     this.scene.background?.dispose?.();
@@ -592,12 +599,20 @@ export class TreeScene {
     this.composer?.setSize(w, h);
     const aspect = w / h;
     this.camera.aspect = aspect;
+    // 빈 공간(frameInset)이 정해져 있으면: 그 가운데로 옮기고, 그 높이에 트리가 다 들어오게 거리 조절
+    let fitScale = null;
+    if (this.frameInset) {
+      const { top, bottom } = this.frameInset;
+      const free = Math.max(h * 0.35, h - top - bottom);
+      this.lift = (bottom - top) / (2 * h);
+      fitScale = h / free;
+    }
     if (this.lift) this.camera.setViewOffset(w, h, 0, h * this.lift, w, h);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // 화면을 위로 올린 만큼(lift) 조금 멀리서 봐서 별까지 잘리지 않게
-    const fitH = CONTENT_H * (1 + 2.2 * (this.lift || 0));
+    const fitH = CONTENT_H * (fitScale ?? 1 + 2.2 * (this.lift || 0));
     this.dist = Math.max(fitH / (2 * tanH), CONTENT_W / (2 * tanH * aspect)) + 8;
     // 달은 화면 왼쪽 위에
     const hh = tanH * SKY_D, hw = hh * aspect;

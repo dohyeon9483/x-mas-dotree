@@ -124,7 +124,7 @@ export function buildRaw(st, pal) {
 
   // 반짝이는 전구 줄: 트리를 나선으로 감는 전선 + 전선을 따라 일정 간격으로 전구알
   // (기본 트리 점 뒤에 붙으므로 장식 위치 인덱스에 영향 없음)
-  if (st.lights) {
+  {
     const wire = [];
     const turns = 4.6, y0 = base + 1.2, y1 = H - 2.5;
     const steps = 900;

@@ -100,7 +100,6 @@ function toggleQR() {
   const on = scene.toggle();
   if (on) track('qr');
   music.sfx(on ? 'toQR' : 'toTree');
-  $('qrBtn').textContent = on ? t('qr.back') : t('qr.show');
   syncViewSwitch();
   $('stage').classList.toggle('qr', on);
   // 꾸미는 화면의 QR 보기: QR 아래에 내 편지를 미리 보여줌 (받는 사람 화면은 카드가 이미 있음)
@@ -108,7 +107,7 @@ function toggleQR() {
   $('letter').hidden = !showLetter;
   syncLetter();
   if (on) requestAnimationFrame(fitQR); // 카드가 그려진 뒤 크기를 재서 QR 자리 맞춤
-  else scene.setLift(asViewer() ? 0.14 : 0); // 트리로 돌아오면 원래 높이
+  else requestAnimationFrame(fitTree); // 트리로 돌아오면 다시 빈 공간에 맞춤
   updateHint();
 }
 
@@ -132,6 +131,26 @@ function fitQR() {
   scene.fitQRBetween(sr.bottom - bottomTop + 10, topBottom - sr.top + 8);
 }
 window.addEventListener('resize', () => { if (scene.showQR) fitQR(); });
+
+// 트리 보기: 위의 전광판, 아래의 버튼·안내·카드가 차지한 자리를 빼고 남은 공간에 트리를 맞춤 (서로 가리지 않게)
+function fitTree() {
+  if (scene.showQR) return;
+  const sr = $('stage').getBoundingClientRect();
+  if (!sr.height) return;
+  const mid = sr.top + sr.height / 2;
+  let top = sr.top, bottom = sr.bottom;
+  // 오른쪽 아래 모서리 버튼(.corner)은 옆에 비켜 있으니 자리를 빼지 않음 → 트리가 화면 바닥까지 커짐
+  for (const el of [$('countdown'), ...document.querySelectorAll('.bottom-ui > :not(.corner)')]) {
+    if (!el || el.hidden || !el.offsetParent || !el.offsetHeight) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top + r.height / 2 < mid) top = Math.max(top, r.bottom);
+    else bottom = Math.min(bottom, r.top);
+  }
+  scene.setFrame(top - sr.top + 4, sr.bottom - bottom + 4);
+}
+// 안내 문구·카드·전광판이 나타나거나 크기가 바뀌면 다시 맞춤
+const fitObserver = new ResizeObserver(() => requestAnimationFrame(fitTree));
+for (const el of [$('stage'), $('countdown'), document.querySelector('.bottom-ui'), $('card')]) fitObserver.observe(el);
 
 function syncLetter() {
   if (scene.showQR) requestAnimationFrame(fitQR);
@@ -283,7 +302,6 @@ function syncUI() {
   document.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.pal === st.pal));
   document.querySelectorAll('.orn').forEach((b) => b.classList.toggle('on', ui.tool === 'deco' && Number(b.dataset.kind) === ui.kind));
   $('cardOpts').hidden = !(ui.tool === 'deco' && ui.kind === CARD_KIND);
-  $('lights').checked = st.lights;
   syncCount();
   const n = currentQR?.n ?? 0;
   $('qrInfo').textContent = n > 69 ? t('qrDense') : ''; // 촘촘해졌을 때만 알려줌
@@ -302,7 +320,6 @@ function bindEditor() {
       refresh();
     });
   });
-  $('lights').addEventListener('change', (e) => { st.lights = e.target.checked; refresh(); });
   $('undo').addEventListener('click', () => {
     if (!history.length) return;
     const [decos, cards, pal0, top0, seed0] = JSON.parse(history.pop());
@@ -335,7 +352,6 @@ function bindEditor() {
     });
   }
 
-  $('qrBtn').addEventListener('click', toggleQR);
   $('save').addEventListener('click', async () => {
     const blob = await exportCard({ qr: currentQR, st, raw, tree: normalize(buildRaw(st, pal)) });
     const a = document.createElement('a');
@@ -353,7 +369,7 @@ function bindEditor() {
     const text = `${st.to ? t('share.to', { to: st.to }) : ''}${t('share.text')}${st.from ? `\nFrom. ${st.from}` : ''}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: t('share.title'), text, url });
+        await navigator.share({ title: t('share.title'), text: `${text}\n${url}` });
         track('share', { once: false });
         return;
       } catch (e) {
@@ -396,8 +412,10 @@ function toast(msg, ms = 1800) {
 // ---------- viewer ----------
 function showViewerUI() {
   $('app').classList.add('viewing');
-  scene.setLift(0.14); // 아래 메시지 카드에 트리·링이 가리지 않게 (카운트다운은 항상 화면 맨 위)
   scene.setTool('rotate');
+  // 메시지 카드가 올라오는 애니메이션이 끝난 뒤 자리를 재서, 카드·전광판 사이에 트리를 맞춤
+  requestAnimationFrame(fitTree);
+  setTimeout(fitTree, 1000);
   $('card').hidden = false;
   $('cardTo').textContent = st.to ? `To. ${st.to}` : t('card.merry');
   $('cardMsg').textContent = st.msg || t('card.tap');
@@ -411,7 +429,12 @@ function setupViewer() {
 }
 // 받는 사람 화면·미리보기: [트리 | QR] 전환 스위치
 function syncViewSwitch() {
-  document.querySelectorAll('#viewSwitch button').forEach((b) => {
+  // 모서리 QR 버튼: 'QR' ↔ '🎄' (설명은 길게 눌렀을 때·스크린리더용)
+  const qrLabel = scene.showQR ? t('qr.back') : t('qr.show');
+  $('qrBtn').textContent = scene.showQR ? '🎄' : 'QR';
+  $('qrBtn').title = qrLabel;
+  $('qrBtn').setAttribute('aria-label', qrLabel);
+  document.querySelectorAll('.view-switch button').forEach((b) => {
     const on = (b.dataset.v === 'qr') === scene.showQR;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
@@ -421,6 +444,8 @@ $('viewSwitch').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b && (b.dataset.v === 'qr') !== scene.showQR) toggleQR();
 });
+// 꾸미는 화면: 트리 화면 아래 'QR로 보기' ↔ '트리로 돌아가기'
+$('qrBtn').addEventListener('click', toggleQR);
 syncViewSwitch();
 
 // ---------- 받는 사람 화면 미리보기 ----------
@@ -444,7 +469,7 @@ function exitPreview() {
   $('app').classList.remove('viewing', 'previewing');
   $('previewBar').hidden = true;
   $('card').hidden = true;
-  scene.setLift(0);
+  requestAnimationFrame(fitTree);
   scene.setTool(ui.tool);
   updateHint();
 }
@@ -490,7 +515,11 @@ scene.setBeat(() => music.beatPulse()); // 전구·별이 박자에 맞춰 반�
 function syncMusic() {
   musicBtn.hidden = !st.songs.length;
   musicBtn.setAttribute('aria-pressed', String(music.playing));
-  musicBtn.textContent = !music.playing ? t('music.on') : music.blocked ? t('music.tap') : `♪ ${nameOf('song', SONGS[music.songIdx]?.id, music.songName)}`;
+  // 모서리 음악 버튼은 ♪ 하나만 보이고, 켜짐 여부는 색으로 (곡 이름은 설명으로)
+  const musicLabel = !music.playing ? t('music.on') : music.blocked ? t('music.tap') : `♪ ${nameOf('song', SONGS[music.songIdx]?.id, music.songName)}`;
+  musicBtn.textContent = '♪';
+  musicBtn.title = musicLabel;
+  musicBtn.setAttribute('aria-label', musicLabel);
   document.querySelectorAll('.song').forEach((b) => {
     const i = Number(b.dataset.i);
     const on = st.songs.includes(i);
@@ -525,32 +554,6 @@ if (!viewing) {
       if (!picked) music.playSong(i); // 새로 고른 곡은 바로 들어보기
       refresh(); // 링크/QR에 반영
       syncMusic();
-
-// ---------- 언어 (한국어 / English) ----------
-// 왼쪽 아래 버튼으로 전환. 새로고침 없이 문구·이름만 다시 그림 (꾸민 트리·음악은 그대로)
-function refreshLang() {
-  $('langBtn').textContent = t('lang.toggle');
-  $('langBtn').setAttribute('aria-label', t('lang.aria'));
-  if (!viewing) {
-    document.title = t('meta.title');
-    document.querySelectorAll('.sw').forEach((b) => { b.querySelector('.sw-name').textContent = nameOf('pal', b.dataset.pal, PALETTES[b.dataset.pal].name); });
-    renderOrnGrid();
-    document.querySelectorAll('.song').forEach((b) => { const s = SONGS[+b.dataset.i]; b.querySelector('.title').textContent = nameOf('song', s.id, s.name); });
-    syncUI();
-  }
-  if (viewing || previewing) showViewerUI();
-  if (viewing) document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
-  if (previewing) $('cardMake').textContent = t('card.make');
-  $('qrBtn').textContent = scene.showQR ? t('qr.back') : t('qr.show');
-  syncViewSwitch();
-  syncLetter();
-  syncMusic();
-  updateHint();
-}
-$('langBtn').addEventListener('click', () => setLang(getLang() === 'ko' ? 'en' : 'ko'));
-onLang(refreshLang);
-applyStatic();
-refreshLang();
     });
     $('songs').append(b);
   });
@@ -569,10 +572,20 @@ const unlock = () => {
 unlockEvents.forEach((ev) => window.addEventListener(ev, unlock, true));
 syncMusic();
 
+// ---------- 폰: 글자를 입력하는 동안엔 트리 고정을 풀어 줌 ----------
+// 트리가 화면 위에 붙어 있으면 키보드가 올라왔을 때 입력칸이 트리와 키보드 사이에 가려짐
+$('panel').addEventListener('focusin', (e) => {
+  if (!e.target.matches('input:not([type=checkbox]), textarea')) return;
+  $('app').classList.add('typing');
+  setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
+});
+$('panel').addEventListener('focusout', () => $('app').classList.remove('typing'));
+
 // ---------- 언어 (한국어 / English) ----------
 // 왼쪽 아래 버튼으로 전환. 새로고침 없이 문구·이름만 다시 그림 (꾸민 트리·음악은 그대로)
 function refreshLang() {
-  $('langBtn').textContent = t('lang.toggle');
+  $('langBtn').textContent = getLang() === 'ko' ? 'EN' : '한'; // 누르면 바뀔 언어
+  $('langBtn').title = t('lang.toggle');
   $('langBtn').setAttribute('aria-label', t('lang.aria'));
   if (!viewing) {
     document.title = t('meta.title');
@@ -584,7 +597,6 @@ function refreshLang() {
   if (viewing || previewing) showViewerUI();
   if (viewing) document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
   if (previewing) $('cardMake').textContent = t('card.make');
-  $('qrBtn').textContent = scene.showQR ? t('qr.back') : t('qr.show');
   syncViewSwitch();
   syncLetter();
   syncMusic();

@@ -111,7 +111,6 @@ button, input, textarea { font: inherit; color: inherit; }
   border-top: 1px solid var(--line);
   background: var(--panel);
 }
-.btn.huge { width: 100%; padding: 18px; font-size: 18px; box-shadow: 3px 3px 0 #000; }
 .btn.small { padding: 6px 10px; font-size: 12px; }
 .btn:disabled { opacity: .35; cursor: default; }
 .note.center { text-align: center; margin: 0; }
@@ -145,9 +144,6 @@ button, input, textarea { font: inherit; color: inherit; }
 .chip { border: 1px dashed var(--line); background: transparent; padding: 6px 10px; font-size: 12px; cursor: pointer; }
 .chip:hover:not(:disabled) { border-color: var(--ui); color: var(--ui); }
 .chip:disabled { opacity: .35; cursor: default; }
-.field { margin-top: 12px; }
-.field .label { font-size: 12px; color: var(--muted); display: block; margin-bottom: -2px; }
-.field .seg { margin-top: 8px; }
 .panel section { padding: 16px 0; border-bottom: 1px dashed var(--line); }
 .panel section:last-child { border-bottom: 0; }
 .panel h3 { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 12px; color: var(--muted); letter-spacing: 1px; font-weight: 400; }
@@ -159,8 +155,6 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .seg button.on { background: var(--text); color: #0b0d11; box-shadow: 2px 2px 0 var(--ui); }
 .seg.small button { padding: 5px 4px; font-size: 12px; }
-
-.row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 
 .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .sw {
@@ -176,13 +170,6 @@ input:not([type]), textarea, input[type=text] {
   background: #070a0e; border: 1px solid var(--line); padding: 10px 12px; outline: none; resize: none;
 }
 input:focus, textarea:focus { border-color: var(--ui); }
-
-.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; flex: 1; }
-.switch input { display: none; }
-.switch span { width: 34px; height: 18px; background: #2a2f38; position: relative; flex: none; }
-.switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; background: var(--muted); transition: transform .15s; }
-.switch input:checked + span { background: var(--ui); }
-.switch input:checked + span::after { transform: translateX(16px); background: #fff; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -203,11 +190,15 @@ input:focus, textarea:focus { border-color: var(--ui); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 64svh auto; height: auto; min-height: 100svh; }
+  .app { grid-template-columns: 1fr; grid-template-rows: 66svh auto; height: auto; min-height: 100svh; }
   .app.viewing { grid-template-rows: 100svh; }
+  /* 꾸미는 동안 트리는 화면 위에 고정, 아래 메뉴만 스크롤 (글자 입력 중엔 고정을 풀어 입력칸이 보이게) */
+  .stage { position: sticky; top: 0; z-index: 4; }
+  .app.typing .stage { position: relative; }
   .panel { border-left: 0; border-top: 1px solid var(--line); }
   .panel-body { overflow: visible; padding: 4px 16px 12px; }
-  .dock { position: sticky; bottom: 0; padding-left: 16px; padding-right: 16px; }
+  /* QR·공유 버튼은 고정하지 않고 메뉴 맨 아래에 (스크롤해서 내려가면 나옴) */
+  .dock { padding: 12px 16px max(16px, env(safe-area-inset-bottom)); }
 }
 
 .songs { display: grid; gap: 6px; }
@@ -311,31 +302,35 @@ input:focus, textarea:focus { border-color: var(--ui); }
 /* QR일 땐 숨김 (QR·편지와 겹치지 않게) */
 .stage.qr .xmas-count { display: none; }
 
-/* 언어 전환: 트리 화면 왼쪽 아래 */
-.lang-toggle {
-  position: absolute; left: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 3;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 10px; font-size: 12px; cursor: pointer;
-  color: var(--text); background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, .22); box-shadow: 2px 2px 0 rgba(0, 0, 0, .5);
+/* 오른쪽 아래 모서리: 같은 모양의 네모 버튼을 세로로 (음악 · 언어 · QR)
+   가운데 아래를 비워 두어 트리를 화면 바닥까지 크게 보여줌 */
+.corner {
+  align-self: flex-end; margin-right: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+  order: 9; /* 꾸미는 화면: 항상 맨 아래 (QR 보기의 편지 아래에서도 같은 자리) */
 }
-.lang-toggle::before { content: '🌐'; font-size: 12px; }
-.lang-toggle:hover { border-color: var(--ui); color: var(--ui); }
-.switch em { font-style: normal; }
-/* 받는 사람 화면에선 메시지 카드와 안 겹치게 위로 */
-.app.viewing .lang-toggle { bottom: auto; top: 56px; }
-
-/* 음악 버튼: 트리 화면 오른쪽 아래 (왼쪽 아래 언어 버튼과 대칭) */
-.music-corner {
-  position: absolute; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 3;
-  max-width: calc(50% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.bottom-ui > .corner { pointer-events: none; }
+.corner > * { pointer-events: auto; }
+.app.viewing .corner { order: 0; } /* 받는 사람 화면: 메시지 카드 바로 위 */
+.sq {
+  width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer;
+  color: var(--text); background: rgba(8, 10, 14, .78); backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, .18); box-shadow: 3px 3px 0 rgba(0, 0, 0, .5);
 }
-/* 받는 사람 화면에선 메시지 카드와 안 겹치게 위로 (언어 버튼과 같은 높이) */
-.app.viewing .music-corner { bottom: auto; top: 56px; }
-
-/* 꾸미는 화면의 QR 보기: 아래 모서리 버튼이 편지 카드를 가리지 않게 잠깐 숨김 */
-.app:not(.viewing) .stage.qr .lang-toggle,
-.app:not(.viewing) .stage.qr .music-corner { display: none; }
+.sq[hidden] { display: none; }
+.sq:hover { border-color: var(--ui); color: var(--ui); }
+.sq:active { transform: translate(2px, 2px); box-shadow: none; }
+.sq.primary { background: var(--ui); border-color: var(--ui); color: #0b0d11; }
+.sq.primary:hover { color: #0b0d11; filter: brightness(1.1); }
+#musicBtn { font-size: 18px; }
+#musicBtn[aria-pressed='true'] { border-color: var(--ui); color: var(--ui); }
+#musicBtn[aria-pressed='false'] { color: var(--muted); }
+/* 받는 사람 화면엔 카드에 트리/QR 스위치가 있으니 QR 버튼은 숨김 */
+.app.viewing #qrBtn { display: none; }
+/* QR 보기: QR을 가리지 않게 가로 한 줄로 (꾸미는 화면에선 돌아가기 버튼만) */
+.stage.qr .corner { flex-direction: row; }
+.app:not(.viewing) .stage.qr .corner > :not(#qrBtn) { display: none; }
 
 /* 받는 사람 화면·미리보기: 트리 / QR 전환 스위치 (카드 맨 위) */
 .view-switch {
@@ -357,3 +352,7 @@ input:focus, textarea:focus { border-color: var(--ui); }
   background: #161a21; border: 1px dashed var(--ui); color: var(--ui);
 }
 .auto-btn:hover { background: var(--ui); color: #0b0d11; border-style: solid; }
+
+/* 패널 아래 버튼: [공유하기] / [미리보기 | QR 이미지 저장] */
+.dock .btn.big { width: 100%; padding: 14px; font-size: 16px; }
+.dock .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
