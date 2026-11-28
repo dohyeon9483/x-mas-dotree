@@ -10,6 +10,17 @@ x-mas-dotree.duckdns.org {
 		respond 204
 	}
 
+	# 짧은 링크 (deploy/short.mjs, 12월 26일까지 보관)
+	handle /api/short {
+		request_body {
+			max_size 4KB
+		}
+		reverse_proxy 127.0.0.1:3100
+	}
+	handle /c/* {
+		reverse_proxy 127.0.0.1:3100
+	}
+
 	# 집계된 숫자(서버의 dotree-stats가 10분마다 만듦)
 	handle /stats.json {
 		root * /var/lib/dotree

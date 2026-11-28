@@ -374,3 +374,7 @@ input:focus, textarea:focus { border-color: var(--ui); }
   margin: 12px 0 0; gap: 8px; order: 0;
 }
 .card .corner .sq { box-shadow: none; background: #070a0e; }
+
+/* 받는 사람 카드: '○월 ○일까지 열 수 있는 카드예요' */
+.card-until { margin-top: 6px !important; font-size: 11px; color: var(--muted); opacity: .8; }
+.card-until:empty { display: none; }

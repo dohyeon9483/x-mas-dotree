@@ -23,5 +23,7 @@ tar -czf - -C dist . | "${SSH[@]}" '
 '
 # 집계 스크립트도 최신으로
 "${SSH[@]}" 'sudo mkdir -p /opt/dotree && sudo tee /opt/dotree/stats.mjs > /dev/null' < deploy/stats.mjs
+# 짧은 링크 서버도 최신으로 (켜져 있으면 다시 시작)
+"${SSH[@]}" 'sudo tee /opt/dotree/short.mjs > /dev/null && (systemctl is-enabled --quiet dotree-short && sudo systemctl restart dotree-short || true)' < deploy/short.mjs
 
 echo "✓ 배포 완료: https://x-mas-dotree.duckdns.org"

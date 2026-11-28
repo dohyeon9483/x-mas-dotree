@@ -1,0 +1,23 @@
+# /etc/systemd/system/dotree-short.service — 도트리 짧은 링크 (12월 26일까지 보관)
+[Unit]
+Description=dotree short links
+After=network.target
+
+[Service]
+User=caddy
+Group=caddy
+Environment=PORT=3100
+Environment=DOTREE_LINKS_DIR=/var/lib/dotree/links
+ExecStart=/usr/bin/node /opt/dotree/short.mjs
+Restart=on-failure
+RestartSec=3
+# 작은 서버라 메모리 상한을 낮게
+MemoryMax=96M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dotree
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -3,7 +3,7 @@ import './style.css';
 import { PALETTES, PAL_KEYS } from './palettes.js';
 import { ORNAMENTS, CARD, ornamentIcon } from './ornaments.js';
 import { buildRaw, normalize, anchorable, autoDecorate, MAX_DECOS, MAX_CARDS } from './tree.js';
-import { decodeState, shareUrl, makeQR, qrPoints, exportCard } from './share.js';
+import { decodeState, shareUrl, encodeState, makeQR, qrPoints, exportCard } from './share.js';
 import { contrastMapper } from './color.js';
 import { TreeScene } from './scene.js';
 import { track, trackDaily } from './track.js';
@@ -98,7 +98,7 @@ function refresh() {
 
 function toggleQR() {
   const on = scene.toggle();
-  if (on) track('qr');
+  if (on) { track('qr'); if (!asViewer()) getShortUrl(); }
   music.sfx(on ? 'toQR' : 'toTree');
   syncViewSwitch();
   $('stage').classList.toggle('qr', on);
@@ -364,8 +364,10 @@ function bindEditor() {
   });
 
   // 링크 공유: 폰에선 공유 창(카톡 등)이 바로 뜨고, 안 되는 곳에선 복사로
+  // 손가락이 닿는 순간 짧은 링크를 만들기 시작 → 누름이 끝날 땐 거의 준비됨
+  for (const ev of ['pointerdown', 'focus']) $('shareBtn').addEventListener(ev, () => getShortUrl());
   $('shareBtn').addEventListener('click', async () => {
-    const url = shareUrl(st) + '&s=l'; // 링크로 열면 s=l
+    const url = await getShortUrl(); // 짧은 링크 (실패하면 긴 링크)
     const text = `${st.to ? t('share.to', { to: st.to }) : ''}${t('share.text')}${st.from ? `\nFrom. ${st.from}` : ''}`;
     if (navigator.share) {
       try {
@@ -429,6 +431,12 @@ function showViewerUI() {
 
 function setupViewer() {
   showViewerUI();
+  const until = Number(new URLSearchParams(location.search).get('x'));
+  if (until > Date.now()) {
+    const show = () => { $('cardUntil').textContent = t('card.until'); };
+    show();
+    onLang(show);
+  }
   $('cardMake').href = location.pathname;
   document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
 }
@@ -457,6 +465,7 @@ syncViewSwitch();
 // 공유 링크를 연 사람이 보게 될 화면을 이 페이지 안에서 그대로 보여줌
 function enterPreview() {
   track('preview');
+  getShortUrl();
   previewing = true;
   if (scene.showQR) toggleQR();
   $('notePop').hidden = true;
@@ -617,3 +626,35 @@ $('langBtn').addEventListener('click', () => setLang(getLang() === 'ko' ? 'en' :
 onLang(refreshLang);
 applyStatic();
 refreshLang();
+
+// ---------- 짧은 링크 (안내는 크리스마스까지, 서버엔 12월 26일까지 보관) ----------
+// 같은 내용이면 서버가 같은 주소를 줌 → 내용별로 한 번만 요청해 기억해 둠
+const shortCache = new Map();
+function getShortUrl() {
+  const q = encodeState(st);
+  if (!shortCache.has(q)) {
+    const long = shareUrl(st) + '&s=l'; // 실패하면 예전처럼 긴 링크
+    const p = (async () => {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2500);
+        const r = await fetch('/api/short', { method: 'POST', body: q, headers: { 'Content-Type': 'text/plain' }, signal: ctrl.signal });
+        clearTimeout(timer);
+        if (r.ok) {
+          const { id } = await r.json();
+          if (/^[A-Za-z0-9]{7}$/.test(id)) return `${location.origin}/c/${id}`;
+        }
+      } catch {}
+      shortCache.delete(q); // 실패는 기억하지 않음 → 다음에 다시 시도
+      return long;
+    })();
+    shortCache.set(q, p);
+  }
+  return shortCache.get(q);
+}
+
+// 기간(12월 26일)이 지난 짧은 링크로 들어온 경우: 안내하고 주소창 정리
+if (new URLSearchParams(location.search).has('expired')) {
+  window.history.replaceState(null, '', location.pathname); // (history는 되돌리기 목록 변수라 window. 필수)
+  setTimeout(() => openNote(t('expired')), 600);
+}
