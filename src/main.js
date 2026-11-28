@@ -425,7 +425,7 @@ function showViewerUI() {
   // 메시지 카드가 올라오는 애니메이션이 끝난 뒤 자리를 재서, 카드·전광판 사이에 트리를 맞춤
   requestAnimationFrame(fitTree);
   setTimeout(fitTree, 1000);
-  $('card').hidden = false;
+  $('card').hidden = !$('intro').hidden; // 봉투가 떠 있으면 카드는 연 뒤에
   $('cardTo').textContent = st.to ? `To. ${st.to}` : t('card.merry');
   $('cardMsg').textContent = st.msg || t('card.tap');
   $('cardFrom').textContent = st.from ? `From. ${st.from}` : '';
@@ -469,9 +469,9 @@ function enterPreview() {
   track('preview');
   getShortUrl();
   previewing = true;
-  if (scene.showQR) toggleQR();
   $('notePop').hidden = true;
   showViewerUI();
+  startIntro(); // 받는 사람처럼 봉투부터
   $('app').classList.add('previewing');
   $('previewBar').hidden = false;
   $('cardMake').textContent = t('card.make');
@@ -480,6 +480,7 @@ function enterPreview() {
 }
 function exitPreview() {
   previewing = false;
+  closeIntro();
   cornerHome.parent.insertBefore(corner, cornerHome.next); // 버튼 묶음을 원래 자리로
   requestAnimationFrame(() => { syncLangBtn(); syncMusic(); });
   if (scene.showQR) toggleQR();
@@ -501,6 +502,51 @@ $('cardMake').addEventListener('click', (e) => {
   toast(t('toast.previewMake'));
 });
 
+// ---------- 카드 열기 (받는 사람 첫 화면) ----------
+// 봉투가 먼저 보이고, 뒤에는 QR이 기다림. 누르면(이 터치로 브라우저가 소리를 허락) 음악이 시작되고
+// QR이 흩어지며 트리로 변한 뒤 메시지 카드가 올라옴
+let introTimers = [];
+function startIntro() {
+  introTimers.forEach(clearTimeout);
+  introTimers = [];
+  const el = $("intro");
+  const fill = () => {
+    $("introTo").textContent = st.to ? t("intro.to", { to: st.to }) : t("intro.arrived");
+    $("introFrom").textContent = st.from ? `From. ${st.from}` : "";
+  };
+  fill();
+  if (!el.dataset.lang) { el.dataset.lang = "1"; onLang(fill); }
+  el.classList.remove("opening");
+  el.hidden = false;
+  $("card").hidden = true;
+  el.focus({ preventScroll: true }); // 키보드 Enter/Space로도 열림
+  scene.snapToQR();
+  $("stage").classList.add("qr");
+  syncViewSwitch();
+  requestAnimationFrame(fitQR);
+  updateHint();
+}
+function openIntro() {
+  const el = $("intro");
+  if (el.hidden || el.classList.contains("opening")) return;
+  el.classList.add("opening");
+  music.unlock();
+  if (st.songs.length && !music.playing) music.start();
+  syncMusic();
+  introTimers.push(
+    setTimeout(() => { el.hidden = true; syncMusic(); }, 700),
+    setTimeout(() => { if (scene.showQR) toggleQR(); }, 500),
+    // QR → 트리 변신(약 1.6초)이 끝날 즈음 메시지 카드
+    setTimeout(() => { if (!el.hidden || scene.showQR) return; $("card").hidden = false; requestAnimationFrame(fitTree); }, 2100),
+  );
+}
+function closeIntro() {
+  introTimers.forEach(clearTimeout);
+  introTimers = [];
+  $("intro").hidden = true;
+}
+$("intro").addEventListener("click", openIntro);
+
 pal = PALETTES[st.pal];
 scene.setTool(ui.tool);
 if (viewing) setupViewer();
@@ -514,6 +560,7 @@ if (viewing) {
 }
 mountCountdown($('countdown'));
 refresh();
+if (viewing) startIntro();
 
 // ---------- 키보드 ← → 로 돌리기 ----------
 window.addEventListener('keydown', (e) => {

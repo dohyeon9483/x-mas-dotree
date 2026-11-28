@@ -131,6 +131,8 @@ export class TreeScene {
   setWireColor(hex) { this.wireMat.color.set(hex).multiplyScalar(0.8); }
   setQR(points) { this.qrPts = points; }
   setQRVisible(v) { this.showQR = v; this.hover = -1; }
+  // 카드 열기 화면: 처음부터 QR 모습으로 (열면 트리로 변함)
+  snapToQR() { this.rebuild(); this.showQR = true; this.p = 1; this.hover = -1; this.dirty = true; }
   toggle() {
     // QR로 변할 때: 지금 보이는 각도 기준으로 다시 짝지어서 보이는 그대로 QR에 옮겨지게
     if (!this.showQR && this.p < 0.01) this.rebuild();

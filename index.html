@@ -34,6 +34,17 @@
           </div>
         </div>
 
+        <!-- 카드 열기: 받는 사람이 처음 보는 봉투 (누르면 음악과 함께 QR이 트리로) -->
+        <button class="intro" id="intro" type="button" hidden>
+          <span class="env" aria-hidden="true">
+            <span class="env-flap"></span>
+            <span class="env-seal"></span>
+          </span>
+          <span class="intro-to" id="introTo"></span>
+          <span class="intro-from" id="introFrom"></span>
+          <span class="intro-tap" data-i18n="intro.tap">눌러서 열기 ✦</span>
+        </button>
+
         <div class="bottom-ui">
           <div class="pills">
             <span class="pill" id="hint"></span>

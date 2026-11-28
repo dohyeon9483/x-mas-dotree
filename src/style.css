@@ -378,3 +378,57 @@ input:focus, textarea:focus { border-color: var(--ui); }
 /* 받는 사람 카드: '○월 ○일까지 열 수 있는 카드예요' */
 .card-until { margin-top: 6px !important; font-size: 11px; color: var(--muted); opacity: .8; }
 .card-until:empty { display: none; }
+
+/* ---------- 카드 열기: 받는 사람 첫 화면 (봉투) ---------- */
+.intro {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 24px 16px;
+  border: 0; margin: 0; font: inherit; color: #fff; cursor: pointer;
+  background: radial-gradient(ellipse at center, rgba(6,8,14,.55), rgba(6,8,14,.88) 70%);
+  backdrop-filter: blur(3px);
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .6s ease .15s;
+}
+.intro[hidden] { display: none; }
+.intro .env {
+  position: relative; width: 168px; height: 112px;
+  background: #f3e6c8;
+  box-shadow: 0 0 0 4px #b9a27a, 6px 6px 0 4px rgba(0,0,0,.45);
+  animation: env-bob 2.4s ease-in-out infinite;
+  image-rendering: pixelated;
+}
+/* 아래쪽 V 접힘선 */
+.intro .env::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(to top right, transparent 49%, #d9c69d 49% 51%, transparent 51%) left / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent 49%, #d9c69d 49% 51%, transparent 51%) right / 50% 100% no-repeat;
+}
+.intro .env-flap {
+  position: absolute; left: 0; right: 0; top: 0; height: 62px;
+  background: #e6d3a8;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top; transition: transform .45s ease-in;
+  z-index: 1;
+}
+.intro .env-seal {
+  position: absolute; left: 50%; top: 50px; width: 26px; height: 26px; margin-left: -13px;
+  background: #d8343b; box-shadow: 0 0 0 3px #a3222a, 0 0 18px rgba(255,80,80,.6);
+  z-index: 2; transition: opacity .2s;
+}
+.intro .env-seal::after { content: '✦'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: #ffe3a0; }
+.intro-to { font-size: 18px; font-weight: 700; text-align: center; margin-top: 10px; text-shadow: 2px 2px 0 rgba(0,0,0,.5); }
+.intro-from { font-size: 14px; opacity: .8; min-height: 1em; }
+.intro-tap { font-size: 14px; color: #ffe3a0; animation: tap-blink 1.2s steps(2, start) infinite; }
+.intro:focus-visible .env { outline: 3px solid #ffe3a0; outline-offset: 8px; }
+@keyframes env-bob { 50% { transform: translateY(-6px); } }
+@keyframes tap-blink { to { visibility: hidden; } }
+/* 여는 순간: 봉인이 떨어지고 덮개가 열리며 봉투가 위로 빠져나감 */
+.intro.opening { opacity: 0; pointer-events: none; }
+.intro.opening .env { animation: env-out .7s ease-in forwards; }
+.intro.opening .env-flap { transform: scaleY(-1); }
+.intro.opening .env-seal { opacity: 0; }
+@keyframes env-out { 40% { transform: translateY(4px) scale(1.04); } to { transform: translateY(-60px) scale(1.1); } }
+/* 미리보기 중엔 아래 "꾸미기로 돌아가기" 줄은 가리지 않게 */
+.previewing .intro { bottom: 66px; }
