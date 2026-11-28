@@ -7,6 +7,7 @@ import { decodeState, shareUrl, makeQR, qrPoints, exportCard } from './share.js'
 import { contrastMapper } from './color.js';
 import { TreeScene } from './scene.js';
 import { track } from './track.js';
+import { mountCountdown } from './countdown.js';
 import { Music, SONGS } from './music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,7 +51,7 @@ function saveDraft() {
 // ---------- scene ----------
 const scene = new TreeScene($('c'), {
   onTap,
-  onStrokeStart: () => { pushHistory(); strokeFirst = true; },
+  onStrokeStart: () => { pushHistory(); strokeFirst = true; markHinted(); },
   onPaint: (idx) => { paint(idx, strokeFirst); strokeFirst = false; },
   onStrokeEnd: () => refresh(),
 });
@@ -113,13 +114,23 @@ function syncLetter() {
   $('letterFrom').textContent = st.from ? `From. ${st.from}` : '';
 }
 
+// 화면 위 안내는 꼭 필요할 때만:
+//  - 꾸미는 사람: 처음 장식을 붙여보기 전까지만 한 줄
+//  - 받는 사람: 트리에 메시지 봉투가 달려 있을 때만
+const HINT_KEY = 'dotree:hinted';
+let hinted = false;
+try { hinted = !!localStorage.getItem(HINT_KEY); } catch {}
+function markHinted() {
+  if (hinted) return;
+  hinted = true;
+  try { localStorage.setItem(HINT_KEY, '1'); } catch {}
+}
 function updateHint() {
-  const h = $('hint');
-  if (scene.showQR) h.textContent = '트리가 그대로 QR이 됐어요 · 스캔하면 이 트리가 열려요';
-  else if (asViewer() || ui.tool === 'rotate')
-    h.textContent = st.cards.length ? '봉투를 누르면 메시지가 열려요 · 트리를 탭하면 QR' : '트리를 탭하면 QR로 변해요';
-  else if (ui.tool === 'erase') h.textContent = '떼고 싶은 장식을 눌러요';
-  else h.textContent = ui.kind === CARD_KIND ? '카드에 쓸 말을 적고 트리를 눌러 붙여요' : '트리를 눌러 장식을 붙여요';
+  let text = '';
+  if (scene.showQR) text = '';
+  else if (asViewer()) text = st.cards.length ? '봉투를 누르면 메시지가 열려요' : '';
+  else if (!hinted && ui.tool === 'deco') text = '트리를 눌러 장식을 붙여요';
+  $('hint').textContent = text;
 }
 
 function openNote(text) {
@@ -247,7 +258,7 @@ function syncUI() {
   $('lights').checked = st.lights;
   syncCount();
   const n = currentQR?.n ?? 0;
-  $('qrInfo').textContent = `QR ${n}×${n}` + (n > 69 ? ' · 장식·메시지가 많을수록 QR이 촘촘해져요' : '');
+  $('qrInfo').textContent = n > 69 ? '장식·메시지가 많을수록 QR이 촘촘해져요' : ''; // 촘촘해졌을 때만 알려줌
   updateHint();
 }
 
@@ -319,12 +330,6 @@ function bindEditor() {
       track('copy', { once: false });
     }
   });
-  $('copyBtn').addEventListener('click', async () => {
-    if (await copyText(shareUrl(st))) {
-      toast('링크를 복사했어요 · 카톡에 붙여넣기 하세요', 2600);
-      track('copy', { once: false });
-    }
-  });
 }
 
 // 클립보드 복사 (권한이 없거나 오래된 브라우저면 예전 방식으로)
@@ -356,7 +361,7 @@ function toast(msg, ms = 1800) {
 // ---------- viewer ----------
 function showViewerUI() {
   $('app').classList.add('viewing');
-  scene.setLift(0.14); // 아래 메시지 카드에 링이 가리지 않게
+  scene.setLift(0.14); // 아래 메시지 카드에 트리·링이 가리지 않게 (카운트다운은 항상 화면 맨 위)
   scene.setTool('rotate');
   $('card').hidden = false;
   $('cardTo').textContent = st.to ? `To. ${st.to}` : '메리 크리스마스!';
@@ -411,6 +416,7 @@ scene.setTool(ui.tool);
 if (viewing) setupViewer();
 else bindEditor();
 track(viewing ? 'view' : 'open');
+mountCountdown($('countdown'));
 refresh();
 
 // ---------- 키보드 ← → 로 돌리기 ----------
@@ -425,14 +431,11 @@ window.addEventListener('keydown', (e) => {
 const music = new Music();
 const MUSIC_KEY = 'dotree:music';
 const musicBtn = $('musicBtn');
-const nextBtn = $('nextBtn');
 music.setPlaylist(st.songs);
 scene.setBeat(() => music.beatPulse()); // 전구·별이 박자에 맞춰 반짝
-nextBtn.addEventListener('click', () => music.next());
 
 function syncMusic() {
   musicBtn.hidden = !st.songs.length;
-  nextBtn.hidden = !(music.playing && !music.blocked && st.songs.length > 1);
   musicBtn.setAttribute('aria-pressed', String(music.playing));
   musicBtn.textContent = !music.playing ? '♪ 음악 켜기' : music.blocked ? '♪ 화면을 누르면 음악이 나와요' : `♪ ${music.songName}`;
   document.querySelectorAll('.song').forEach((b) => {

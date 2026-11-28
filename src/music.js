@@ -201,14 +201,6 @@ export class Music {
     return Math.exp(-(x % 1) * 5) * (Math.floor(x) % m.bpb === 0 ? 1 : 0.55);
   }
 
-  // 다음 곡으로 넘기기
-  next() {
-    if (this.playlist.length < 2) return;
-    this.pos = (this.pos + 1) % this.playlist.length;
-    if (this.playing) this.restart();
-    else this.onChange?.();
-  }
-
   // 효과음: 음악이 켜져 있을 때만, 지금 곡의 조에 맞는 음으로 (5음 음계라 뭘 눌러도 어울림)
   sfx(kind) {
     const ctx = this.ctx;

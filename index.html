@@ -24,12 +24,7 @@
       <main class="stage" id="stage">
         <canvas id="c" aria-label="크리스마스 트리"></canvas>
         <header class="top">
-          <a class="logo" href="./"><span class="logo-star">✦</span> 도트리</a>
-          <div class="top-right">
-            <span class="pill" id="hint"></span>
-            <button class="pill music" id="musicBtn" type="button" aria-pressed="false">♪ 음악 켜기</button>
-            <button class="pill music" id="nextBtn" type="button" aria-label="다음 곡" hidden>다음 곡 ▸</button>
-          </div>
+          <div class="xmas-count" id="countdown" aria-live="off"></div>
         </header>
 
         <div class="note-pop" id="notePop" hidden>
@@ -40,6 +35,10 @@
         </div>
 
         <div class="bottom-ui">
+          <div class="pills">
+            <span class="pill" id="hint"></span>
+            <button class="pill music" id="musicBtn" type="button" aria-pressed="false">♪ 음악 켜기</button>
+          </div>
           <div class="preview-bar" id="previewBar" hidden>
           <span>👀 받는 사람에게 이렇게 보여요</span>
           <button class="btn small primary" id="previewExit" type="button">← 꾸미기로 돌아가기</button>
@@ -70,7 +69,7 @@
           </section>
 
           <section>
-            <h3>장식 붙이기</h3>
+            <h3>장식 붙이기 <span id="decoCount"></span></h3>
             <div class="seg" data-key="tool">
               <button data-v="deco" type="button">붙이기</button>
               <button data-v="erase" type="button">지우개</button>
@@ -80,12 +79,9 @@
             <div id="cardOpts" hidden>
               <input id="cardText" maxlength="20" placeholder="카드에 쓸 말 (20자) → 트리를 눌러 붙이기" autocomplete="off" />
             </div>
-            <div class="row between">
-              <button class="btn small" id="undo" type="button">↶ 되돌리기</button>
-              <span class="note" id="decoCount"></span>
-            </div>
             <div class="quick">
-              <button class="chip" id="autoDeco" type="button">✦ 자동으로 꾸미기</button>
+              <button class="chip" id="undo" type="button">↶ 되돌리기</button>
+              <button class="chip" id="autoDeco" type="button">✦ 자동 꾸미기</button>
               <button class="chip" id="clearDecos" type="button">모두 떼기</button>
             </div>
           </section>
@@ -108,7 +104,7 @@
           <section>
             <h3>음악</h3>
             <div class="songs" id="songs"></div>
-            <p class="note">여러 곡을 고르면 순서대로 이어서 나와요. 고른 음악은 받는 사람 화면에서도 그대로 나와요. 음악을 켜두면 전구가 박자에 맞춰 반짝여요.</p>
+            <p class="note">고른 순서대로 이어서 나오고, 받는 사람에게도 들려요.</p>
           </section>
 
           <section>
@@ -121,13 +117,10 @@
 
         <div class="dock">
           <button class="btn primary huge" id="qrBtn" type="button">QR로 보기</button>
-          <div class="grid2">
-            <button class="btn share" id="shareBtn" type="button">🔗 링크로 공유하기</button>
-            <button class="btn" id="copyBtn" type="button">링크 복사</button>
-          </div>
-          <div class="grid2">
-            <button class="btn" id="previewBtn" type="button">받는 사람 미리보기</button>
-            <button class="btn" id="save" type="button">QR 이미지 저장</button>
+          <div class="grid3">
+            <button class="btn share" id="shareBtn" type="button">링크 공유</button>
+            <button class="btn" id="previewBtn" type="button">미리보기</button>
+            <button class="btn" id="save" type="button">QR 저장</button>
           </div>
           <p class="note center" id="qrInfo"></p>
         </div>

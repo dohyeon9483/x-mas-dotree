@@ -45,25 +45,6 @@ function linearTexture(stops, w = 64) {
   return tex;
 }
 
-// 도트 초승달
-function moonTexture(n = 12) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = n;
-  const ctx = cv.getContext('2d');
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const inside = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) < n * 0.47;
-      const cut = Math.hypot(x + 0.5 - n * 0.7, y + 0.5 - n * 0.38) < n * 0.41;
-      if (!inside || cut) continue;
-      ctx.fillStyle = (x * 7 + y * 13) % 5 === 0 ? '#f0d98f' : '#fff3c0';
-      ctx.fillRect(x, y, 1, 1);
-    }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}
 
 // 폰(터치 기기)에서는 가볍게: 낮은 해상도 배율, 안티앨리어싱 끔, 단순한 큐브
 const LITE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -294,7 +275,7 @@ export class TreeScene {
     this.scene.add(sg);
   }
 
-  // 밤하늘: 반짝이는 별 3겹 + 도트 초승달 + 가끔 지나가는 별똥별 (QR일 땐 스캔을 방해하지 않게 사라짐)
+  // 밤하늘: 반짝이는 별 3겹 + 가끔 지나가는 별똥별 (QR일 땐 스캔을 방해하지 않게 사라짐)
   initSky() {
     const sky = new THREE.Group();
     this.camera.add(sky);
@@ -317,11 +298,6 @@ export class TreeScene {
       sky.add(pts);
       return { mat, base: cfg.base, sp: cfg.sp, ph: li * 2.1 };
     });
-
-    this.moonMat = new THREE.MeshBasicMaterial({ map: moonTexture(), transparent: true, depthWrite: false });
-    this.moonMat.color.setRGB(1.2, 1.2, 1.2); // 살짝 빛 번짐
-    this.moon = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), this.moonMat);
-    sky.add(this.moon);
 
     const tail = new THREE.MeshBasicMaterial({
       map: linearTexture([[0, 'rgba(255,255,255,0)'], [0.85, 'rgba(255,255,255,.7)'], [1, 'rgba(255,255,255,1)']]),
@@ -355,7 +331,6 @@ export class TreeScene {
   updateSky(dt, fade) {
     const time = this.time;
     for (const L of this.starLayers) L.mat.opacity = L.base * (0.6 + 0.4 * Math.sin(time * L.sp + L.ph)) * fade;
-    this.moonMat.opacity = fade;
     const S = this.shoot;
     if (S.t < 0) {
       if (time > S.next && fade > 0.99) {
@@ -586,7 +561,6 @@ export class TreeScene {
     // 달은 화면 왼쪽 위에
     const hh = tanH * SKY_D, hw = hh * aspect;
     this.skyHalf = [hw, hh];
-    this.moon.position.set(-hw * 0.64, hh * 0.5, -SKY_D);
   }
 
   // ---------- 매 프레임 ----------
