@@ -410,8 +410,13 @@ function toast(msg, ms = 1800) {
 }
 
 // ---------- viewer ----------
+// 음악·언어 버튼 묶음: 받는 사람 화면에선 메시지 카드 안(트리를 가리지 않게), 꾸미는 화면에선 원래 자리
+const corner = document.querySelector('.corner');
+const cornerHome = { parent: corner.parentNode, next: corner.nextSibling };
 function showViewerUI() {
   $('app').classList.add('viewing');
+  $('card').querySelector('.card-actions').before(corner); // 카드 안: 메시지 아래, '나도 트리 만들기' 위
+  requestAnimationFrame(() => { syncLangBtn(); syncMusic(); }); // 음악 준비가 끝난 뒤 (처음 열 땐 아직 준비 전)
   scene.setTool('rotate');
   // 메시지 카드가 올라오는 애니메이션이 끝난 뒤 자리를 재서, 카드·전광판 사이에 트리를 맞춤
   requestAnimationFrame(fitTree);
@@ -464,6 +469,8 @@ function enterPreview() {
 }
 function exitPreview() {
   previewing = false;
+  cornerHome.parent.insertBefore(corner, cornerHome.next); // 버튼 묶음을 원래 자리로
+  requestAnimationFrame(() => { syncLangBtn(); syncMusic(); });
   if (scene.showQR) toggleQR();
   $('notePop').hidden = true;
   $('app').classList.remove('viewing', 'previewing');
@@ -517,7 +524,7 @@ function syncMusic() {
   musicBtn.setAttribute('aria-pressed', String(music.playing));
   // 모서리 음악 버튼은 ♪ 하나만 보이고, 켜짐 여부는 색으로 (곡 이름은 설명으로)
   const musicLabel = !music.playing ? t('music.on') : music.blocked ? t('music.tap') : `♪ ${nameOf('song', SONGS[music.songIdx]?.id, music.songName)}`;
-  musicBtn.textContent = '♪';
+  musicBtn.textContent = asViewer() ? musicLabel : '♪'; // 받는 사람 화면: 가운데에 곡 이름까지
   musicBtn.title = musicLabel;
   musicBtn.setAttribute('aria-label', musicLabel);
   document.querySelectorAll('.song').forEach((b) => {
@@ -563,7 +570,7 @@ if (!viewing) {
 // 브라우저는 첫 터치 전엔 소리를 막음 → 바로 재생을 시도하고, 막혀 있으면 첫 터치·클릭·키 입력 순간 소리가 남
 let musicPref = null;
 try { musicPref = localStorage.getItem(MUSIC_KEY); } catch {}
-if (st.songs.length && musicPref !== 'off') music.start();
+if (st.songs.length && (viewing || musicPref !== 'off')) music.start(); // 받는 사람 화면은 항상 음악과 함께
 const unlockEvents = ['pointerdown', 'touchstart', 'keydown'];
 const unlock = () => {
   music.unlock();
@@ -582,9 +589,13 @@ $('panel').addEventListener('focusin', (e) => {
 $('panel').addEventListener('focusout', () => $('app').classList.remove('typing'));
 
 // ---------- 언어 (한국어 / English) ----------
+// 언어 버튼 글자: 꾸미는 화면은 짧게(EN/한), 받는 사람 화면은 길게(English/한국어)
+function syncLangBtn() {
+  $('langBtn').textContent = asViewer() ? t('lang.toggle') : getLang() === 'ko' ? 'EN' : '한';
+}
 // 왼쪽 아래 버튼으로 전환. 새로고침 없이 문구·이름만 다시 그림 (꾸민 트리·음악은 그대로)
 function refreshLang() {
-  $('langBtn').textContent = getLang() === 'ko' ? 'EN' : '한'; // 누르면 바뀔 언어
+  syncLangBtn();
   $('langBtn').title = t('lang.toggle');
   $('langBtn').setAttribute('aria-label', t('lang.aria'));
   if (!viewing) {

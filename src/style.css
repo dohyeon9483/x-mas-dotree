@@ -356,3 +356,21 @@ input:focus, textarea:focus { border-color: var(--ui); }
 /* 패널 아래 버튼: [공유하기] / [미리보기 | QR 이미지 저장] */
 .dock .btn.big { width: 100%; padding: 14px; font-size: 16px; }
 .dock .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* 받는 사람 화면: 음악·언어 버튼을 가운데(메시지 카드 바로 위)에 글자와 함께 크게 */
+.app.viewing .corner {
+  align-self: center; margin-right: 0; flex-direction: row; justify-content: center; gap: 8px;
+}
+.app.viewing .corner .sq {
+  width: auto; height: 42px; padding: 0 16px; font-size: 14px; white-space: nowrap;
+  max-width: min(320px, 70vw); overflow: hidden; text-overflow: ellipsis; display: block; line-height: 38px;
+}
+.app.viewing #musicBtn { font-size: 14px; }
+.app.viewing #musicBtn[aria-pressed='false'] { color: var(--text); }
+
+/* 받는 사람 화면: 음악·언어 버튼을 메시지 카드 안에 (메시지 아래, '나도 트리 만들기' 위) */
+.card .corner {
+  display: flex; flex-direction: row; justify-content: center; align-self: auto;
+  margin: 12px 0 0; gap: 8px; order: 0;
+}
+.card .corner .sq { box-shadow: none; background: #070a0e; }
