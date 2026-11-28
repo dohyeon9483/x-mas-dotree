@@ -169,7 +169,7 @@ $('notePop').addEventListener('click', (e) => { if (e.target === $('notePop')) $
 
 // ---------- 장식 붙이기 ----------
 function pushHistory() {
-  history.push(JSON.stringify([st.decos, st.cards]));
+  history.push(JSON.stringify([st.decos, st.cards, st.pal, st.topper, st.seed]));
   if (history.length > 60) history.shift();
 }
 
@@ -305,15 +305,22 @@ function bindEditor() {
   $('lights').addEventListener('change', (e) => { st.lights = e.target.checked; refresh(); });
   $('undo').addEventListener('click', () => {
     if (!history.length) return;
-    [st.decos, st.cards] = JSON.parse(history.pop());
+    const [decos, cards, pal0, top0, seed0] = JSON.parse(history.pop());
+    Object.assign(st, { decos, cards }, pal0 ? { pal: pal0, topper: top0, seed: seed0 } : {});
     refresh();
   });
-  $('autoDeco').addEventListener('click', () => {
-    const room = MAX_DECOS - st.decos.length;
-    if (room <= 0) return toast(t('toast.decoMax', { n: MAX_DECOS }));
+  // 맨 위 '자동 꾸미기': 컬러·꼭대기·장식 배치를 전부 새로 무작위로 (메시지 카드·편지·음악은 그대로, 되돌리기 가능)
+  $('autoBtn').addEventListener('click', () => {
     pushHistory();
-    st.decos.push(...autoDecorate(raw, newSeed(), Math.min(10, room), [...st.decos, ...st.cards].map((d) => d[0])));
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    st.pal = pick(PAL_KEYS.filter((k) => k !== st.pal)); // 매번 다른 컬러
+    st.topper = pick(['star', 'star', 'heart']);
+    st.seed = newSeed();
+    const base = buildRaw({ ...st, decos: [], cards: [] }, PALETTES[st.pal]);
+    st.decos = autoDecorate(base, st.seed, 10 + Math.floor(Math.random() * 7), st.cards.map((c) => c[0]));
+    if (scene.showQR) toggleQR();
     refresh();
+    track('auto', { once: false });
   });
   $('clearDecos').addEventListener('click', () => { pushHistory(); st.decos = []; st.cards = []; refresh(); });
 

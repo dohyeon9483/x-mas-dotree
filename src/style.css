@@ -350,3 +350,10 @@ input:focus, textarea:focus { border-color: var(--ui); }
 .view-switch button:hover { color: var(--text); }
 .view-switch button.on { background: var(--ui); color: #0b0d11; box-shadow: 2px 2px 0 #000; }
 .card-actions { grid-template-columns: 1fr; }
+
+/* 꾸미기 패널 맨 위: 자동 꾸미기 (누를 때마다 컬러·꼭대기·장식이 새로) */
+.auto-btn {
+  width: 100%; margin: 12px 0 4px; padding: 12px; font-size: 15px; font-weight: 700;
+  background: #161a21; border: 1px dashed var(--ui); color: var(--ui);
+}
+.auto-btn:hover { background: var(--ui); color: #0b0d11; border-style: solid; }

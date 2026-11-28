@@ -71,6 +71,9 @@ export class TreeScene {
     const rim = new THREE.DirectionalLight(0x9ec8ff, 1.3);
     rim.position.set(-0.6, 0.6, -1.2);
     this.scene.add(rim);
+    // 선물상자 전용 장면: 깊이를 지우고 한 번 더 그려서 나뭇잎보다 앞에 보이게 (앞쪽에 있을 때만 여기로)
+    this.giftScene = new THREE.Scene();
+    for (const l of this.scene.children) if (l.isLight) this.giftScene.add(l.clone());
 
     // 트리 도트: 모서리가 둥근 큐브 / 장식 도트: 반짝이는 구슬
     this.cubeGeo = new RoundedBoxGeometry(1, 1, 1, LITE ? 1 : 2, 0.13);
@@ -200,6 +203,16 @@ export class TreeScene {
       this.beadCap = Math.ceil(Math.max(B, 64) * 1.3);
       this.beads = this.makeInstanced(this.beadGeo, this.beadMat, this.beadCap);
     }
+    let G = 0;
+    for (const pr of pairs) if (this.treePts[pr.ti].k === 'gift') G++;
+    if (!this.gifts || this.giftCap < G) {
+      if (this.gifts) { this.giftScene.remove(this.gifts); this.gifts.dispose(); }
+      this.giftCap = Math.ceil(Math.max(G, 32) * 1.3);
+      this.gifts = this.makeInstanced(this.cubeGeo, this.cubeMat, this.giftCap);
+      this.scene.remove(this.gifts);
+      this.giftScene.add(this.gifts);
+    }
+    this.gifts.count = G;
     this.mesh.count = N;
     this.sharp.count = N;
     this.beads.count = B;
@@ -213,9 +226,10 @@ export class TreeScene {
       delay: new Float32Array(N), burst: new Float32Array(N * 3),
       ph: new Float32Array(N), tw: new Uint8Array(N), spin: new Float32Array(N),
       ti: new Int32Array(N), bi: new Int32Array(N).fill(-1), binv: new Int32Array(B), bs: new Float32Array(N),
+      gi: new Int32Array(N).fill(-1), gc: new Float32Array(N * 2), // 선물 도트 번호, 상자 중심(x,z)
     });
     const c = this._c;
-    let b = 0;
+    let b = 0, g = 0;
     for (let i = 0; i < N; i++) {
       const { ti, qi, layer } = pairs[i];
       const tp = this.treePts[ti];
@@ -233,6 +247,7 @@ export class TreeScene {
       A.delay[i] = 0.7 * clamp01(0.5 - tp.y / CONTENT_H) + 0.3 * rnd();
       const th = rnd() * Math.PI * 2, mag = 5 + rnd() * 12;
       A.burst.set([Math.cos(th) * mag, Math.sin(th) * mag * 0.6, 4 + rnd() * 14], i * 3);
+      if (tp.k === 'gift') { A.gi[i] = g++; A.gc.set([tp.gcx ?? tp.x, tp.gcz ?? tp.z], i * 2); }
       A.tw[i] = tp.k === 'light' ? 1 : tp.k === 'star' ? 2 : 0;
       A.ph[i] = tp.ph ?? 0;
       A.spin[i] = (rnd() - 0.5) * 6;
@@ -451,6 +466,10 @@ export class TreeScene {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    const giftPass = new RenderPass(this.giftScene, this.camera); // 트리 위에 선물상자
+    giftPass.clear = false;
+    giftPass.clearDepth = true;
+    this.composer.addPass(giftPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.5, BLOOM_THRESHOLD);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -640,7 +659,7 @@ export class TreeScene {
   }
 
   updateInstances(P) {
-    const { t, q, tc, qc, delay, burst, ph, tw, spin, ti, bi, bs } = this.A;
+    const { t, q, tc, qc, delay, burst, ph, tw, spin, ti, bi, bs, gi, gc } = this.A;
     const d = this._d, c = this._c;
     const ca = Math.cos(this.angle), sa = Math.sin(this.angle);
     const time = this.time;
@@ -699,7 +718,9 @@ export class TreeScene {
 
       // 트리: 둥근 큐브 / 장식: 구슬 → QR에 거의 도착하면 각진 큐브로 (QR은 꽉 찬 네모여야 스캔됨)
       const bead = bi[i] >= 0;
-      const cubeS = s * (GAP + (1.01 - GAP) * e) * (bead ? e : 1);
+      // 선물상자 중심이 카메라 쪽 절반에 있으면 '잎보다 앞' 장면에서 그림 (QR로 갈수록 원래 장면으로 넘김)
+      const onTop = gi[i] >= 0 && -gc[i * 2] * sa + gc[i * 2 + 1] * ca > 0;
+      const cubeS = s * (GAP + (1.01 - GAP) * e) * (bead ? e : 1) * (onTop ? e : 1);
       const useSharp = bead || e > 0.9;
       d.scale.setScalar(Math.max(cubeS, 1e-4));
       d.updateMatrix();
@@ -707,6 +728,12 @@ export class TreeScene {
       this.mesh.setMatrixAt(i, useSharp ? ZERO : d.matrix);
       this.mesh.setColorAt(i, c);
       this.sharp.setColorAt(i, c);
+      if (gi[i] >= 0) {
+        d.scale.setScalar(Math.max(onTop ? s * GAP * (1 - e) : 0, 1e-4));
+        d.updateMatrix();
+        this.gifts.setMatrixAt(gi[i], d.matrix);
+        this.gifts.setColorAt(gi[i], c);
+      }
       if (bi[i] >= 0) {
         d.scale.setScalar(Math.max(s * bs[i] * (1 - e), 1e-4));
         d.updateMatrix();
@@ -720,5 +747,7 @@ export class TreeScene {
     this.sharp.instanceColor.needsUpdate = true;
     this.beads.instanceMatrix.needsUpdate = true;
     if (this.beads.instanceColor) this.beads.instanceColor.needsUpdate = true;
+    this.gifts.instanceMatrix.needsUpdate = true;
+    if (this.gifts.instanceColor) this.gifts.instanceColor.needsUpdate = true;
   }
 }

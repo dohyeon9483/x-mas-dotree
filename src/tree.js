@@ -39,10 +39,12 @@ function hash(x, y, z) {
 }
 
 const SNOW_CAP = '#eef5ff';
-const GIFTS = [ // 나무 밑 선물상자: [x, z, 가로, 높이, 세로, 상자색, 리본색]
-  [-8, 12, 4, 3, 4, 0, 1],
-  [7, 12.5, 3, 3, 3, 3, 2],
-  [14, -3, 3, 4, 3, 1, 0],
+// 나무 밑 선물상자: [x, z, 가로, 높이, 세로, 상자색, 리본색]
+// 화면에서는 앞쪽에 있을 때 나뭇잎보다 앞에 그려서 가리지 않음 (scene.js의 선물 전용 장면)
+const GIFTS = [
+  [-8, 12, 5, 4, 5, 0, 1],
+  [7, 12.5, 4, 4, 4, 3, 2],
+  [14, -3, 4, 5, 4, 1, 0],
 ];
 
 // st: { pal, topper, lights, seed, decos: [[idx, kind]], cards: [[idx, text]] }
@@ -112,11 +114,11 @@ export function buildRaw(st, pal) {
       for (let x = 0; x < w; x++)
         for (let z = 0; z < dd; z++) {
           const ribbon = x === cx || z === cz;
-          pts.push({ x: gx + x - (w - 1) / 2, y, z: gz + z - (dd - 1) / 2, c: ribbon ? rib : (x + y + z) % 2 ? box : shade(box, -0.12), k: 'gift' });
+          pts.push({ x: gx + x - (w - 1) / 2, y, z: gz + z - (dd - 1) / 2, c: ribbon ? rib : (x + y + z) % 2 ? box : shade(box, -0.12), k: 'gift', gcx: gx, gcz: gz });
         }
     // 리본 매듭
-    pts.push({ x: gx + cx - (w - 1) / 2 - 0.5, y: h, z: gz + cz - (dd - 1) / 2, c: rib, k: 'gift' });
-    pts.push({ x: gx + cx - (w - 1) / 2 + 0.5, y: h, z: gz + cz - (dd - 1) / 2, c: rib, k: 'gift' });
+    pts.push({ x: gx + cx - (w - 1) / 2 - 0.5, y: h, z: gz + cz - (dd - 1) / 2, c: rib, k: 'gift', gcx: gx, gcz: gz });
+    pts.push({ x: gx + cx - (w - 1) / 2 + 0.5, y: h, z: gz + cz - (dd - 1) / 2, c: rib, k: 'gift', gcx: gx, gcz: gz });
   }
   pts.push({ x: 0, y: H, z: 0, c: pal.leaves[3], k: 'leaf', shell: true });
 
