@@ -432,3 +432,51 @@ input:focus, textarea:focus { border-color: var(--ui); }
 @keyframes env-out { 40% { transform: translateY(4px) scale(1.04); } to { transform: translateY(-60px) scale(1.1); } }
 /* 미리보기 중엔 아래 "꾸미기로 돌아가기" 줄은 가리지 않게 */
 .previewing .intro { bottom: 66px; }
+
+/* ---------- 받는 사람 메시지 카드: 도트 크리스마스 카드 ---------- */
+/* 크림색 종이 + 빨강·흰 체크 테두리(도트) + 호랑가시 장식 */
+.card {
+  color: #2a1d12;
+  border: 8px solid transparent;
+  background:
+    linear-gradient(#fffaf0, #fffaf0) padding-box,
+    repeating-conic-gradient(#d8343b 0 25%, #fffaf0 0 50%) 0 0 / 16px 16px border-box;
+  backdrop-filter: none;
+  box-shadow: 0 0 0 3px #2a1d12, 6px 6px 0 3px rgba(0, 0, 0, .45);
+  padding: 16px 18px 14px;
+}
+/* 종이 위 은은한 도트 눈송이 */
+.card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(#e9dcc0 1.5px, transparent 2px) 0 0 / 22px 22px,
+    radial-gradient(#e9dcc0 1.5px, transparent 2px) 11px 11px / 22px 22px;
+  opacity: .7;
+}
+.card > * { position: relative; }
+/* 호랑가시: 왼쪽 위, 오른쪽 위(뒤집어서) */
+.card::after, .card .card-to::after {
+  content: ""; position: absolute; width: 4px; height: 4px; pointer-events: none;
+  box-shadow: 0px 8px 0 #2b9a4c, 4px 4px 0 #2b9a4c, 4px 8px 0 #1d6b35, 8px 4px 0 #2b9a4c, 8px 8px 0 #1d6b35, 12px 8px 0 #2b9a4c, 8px 12px 0 #2b9a4c, 4px 12px 0 #2b9a4c, 28px 8px 0 #2b9a4c, 24px 4px 0 #2b9a4c, 24px 8px 0 #1d6b35, 20px 4px 0 #2b9a4c, 20px 8px 0 #1d6b35, 16px 8px 0 #2b9a4c, 20px 12px 0 #2b9a4c, 24px 12px 0 #2b9a4c, 12px 16px 0 #e0313a, 16px 16px 0 #e0313a, 12px 20px 0 #e0313a, 16px 20px 0 #a3222a, 8px 20px 0 #e0313a, 8px 24px 0 #a3222a, 20px 20px 0 #e0313a, 20px 24px 0 #a3222a;
+}
+.card::after { left: -8px; top: -12px; transform: scale(1.5); transform-origin: 0 0; }
+.card .card-to::after { right: -8px; top: -12px; left: auto; transform: scale(-1.5, 1.5); transform-origin: 0 0; }
+.card .card-to { position: static; }
+.card-to { color: #b3262d; font-size: 19px; }
+.card-to::before {
+  content: "✦ MERRY CHRISTMAS ✦"; display: block; margin-bottom: 4px;
+  font-size: 11px; letter-spacing: 2px; color: #2b9a4c;
+}
+.card-msg { color: #2a1d12; }
+.card-from { color: #6b4a2e; font-weight: 700; }
+.card-until { color: #8a7458; opacity: 1; }
+.card .view-switch { background: #f1e5c9; border: 2px solid #2a1d12; }
+.card .view-switch button { color: #6b4a2e; }
+.card .view-switch button:hover { color: #2a1d12; }
+.card .view-switch button.on { background: #2b9a4c; color: #fffaf0; box-shadow: 2px 2px 0 #2a1d12; }
+.card .corner .sq { background: #fffaf0; color: #2a1d12; border: 2px solid #2a1d12; box-shadow: 2px 2px 0 #2a1d12; }
+.card .corner .sq:hover { color: #b3262d; border-color: #b3262d; }
+.card #musicBtn[aria-pressed="true"] { color: #b3262d; border-color: #2a1d12; }
+.card #musicBtn[aria-pressed="false"] { color: #6b4a2e; }
+.card #cardMake { background: #d8343b; border: 2px solid #2a1d12; color: #fffaf0; box-shadow: 3px 3px 0 #2a1d12; }
+.card-to.no-to::before { display: none; }

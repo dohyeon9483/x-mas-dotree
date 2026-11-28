@@ -427,6 +427,7 @@ function showViewerUI() {
   setTimeout(fitTree, 1000);
   $('card').hidden = !$('intro').hidden; // 봉투가 떠 있으면 카드는 연 뒤에
   $('cardTo').textContent = st.to ? `To. ${st.to}` : t('card.merry');
+  $('cardTo').classList.toggle('no-to', !st.to); // 받는 사람 없으면 이미 '메리 크리스마스'라 머리글 생략
   $('cardMsg').textContent = st.msg || t('card.tap');
   $('cardFrom').textContent = st.from ? `From. ${st.from}` : '';
 }
