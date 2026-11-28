@@ -52,11 +52,14 @@
             <p class="letter-from" id="letterFrom"></p>
           </div>
           <div class="card" id="card" hidden>
+            <div class="view-switch" id="viewSwitch" role="group">
+              <button type="button" data-v="tree" data-i18n="vs.tree">🎄 트리</button>
+              <button type="button" data-v="qr" data-i18n="vs.qr">▦ QR</button>
+            </div>
             <p class="card-to" id="cardTo"></p>
             <p class="card-msg" id="cardMsg"></p>
             <p class="card-from" id="cardFrom"></p>
             <div class="card-actions">
-              <button class="btn" id="cardQR" type="button">QR 보기</button>
               <a class="btn primary" id="cardMake" href="./">나도 트리 만들기</a>
             </div>
           </div>

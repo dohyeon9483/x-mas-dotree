@@ -101,17 +101,40 @@ function toggleQR() {
   if (on) track('qr');
   music.sfx(on ? 'toQR' : 'toTree');
   $('qrBtn').textContent = on ? t('qr.back') : t('qr.show');
-  $('cardQR').textContent = on ? t('card.tree') : t('card.qr');
+  syncViewSwitch();
   $('stage').classList.toggle('qr', on);
   // 꾸미는 화면의 QR 보기: QR 아래에 내 편지를 미리 보여줌 (받는 사람 화면은 카드가 이미 있음)
   const showLetter = on && !asViewer();
   $('letter').hidden = !showLetter;
-  if (!asViewer()) scene.setLift(showLetter ? 0.17 : 0);
   syncLetter();
+  if (on) requestAnimationFrame(fitQR); // 카드가 그려진 뒤 크기를 재서 QR 자리 맞춤
+  else scene.setLift(asViewer() ? 0.14 : 0); // 트리로 돌아오면 원래 높이
   updateHint();
 }
 
+// QR 보기: 아래 카드(편지·메시지)와 위쪽 버튼 사이에 QR이 가리지 않고 들어가게
+function fitQR() {
+  if (!scene.showQR) return;
+  const sr = $('stage').getBoundingClientRect();
+  const shown = (el) => el && el.offsetParent && !el.hidden;
+  // 아래: bottom-ui 안에서 보이는 것 중 가장 위쪽 끝
+  let bottomTop = sr.bottom;
+  for (const el of document.querySelectorAll('.bottom-ui > *')) {
+    if (shown(el) && el.offsetHeight) bottomTop = Math.min(bottomTop, el.getBoundingClientRect().top);
+  }
+  // 위: 화면 위쪽 절반에 떠 있는 버튼들의 아래 끝
+  let topBottom = sr.top;
+  for (const el of [$('langBtn'), $('musicBtn')]) {
+    if (!shown(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top < sr.top + sr.height / 2) topBottom = Math.max(topBottom, r.bottom);
+  }
+  scene.fitQRBetween(sr.bottom - bottomTop + 10, topBottom - sr.top + 8);
+}
+window.addEventListener('resize', () => { if (scene.showQR) fitQR(); });
+
 function syncLetter() {
+  if (scene.showQR) requestAnimationFrame(fitQR);
   $('letterTo').textContent = st.to ? `To. ${st.to}` : 'Dear.';
   $('letterMsg').textContent = st.msg || t('letter.empty');
   $('letterMsg').classList.toggle('empty', !st.msg);
@@ -379,7 +402,19 @@ function setupViewer() {
   $('cardMake').href = location.pathname;
   document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
 }
-$('cardQR').addEventListener('click', toggleQR);
+// 받는 사람 화면·미리보기: [트리 | QR] 전환 스위치
+function syncViewSwitch() {
+  document.querySelectorAll('#viewSwitch button').forEach((b) => {
+    const on = (b.dataset.v === 'qr') === scene.showQR;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+$('viewSwitch').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b && (b.dataset.v === 'qr') !== scene.showQR) toggleQR();
+});
+syncViewSwitch();
 
 // ---------- 받는 사람 화면 미리보기 ----------
 // 공유 링크를 연 사람이 보게 될 화면을 이 페이지 안에서 그대로 보여줌
@@ -500,7 +535,7 @@ function refreshLang() {
   if (viewing) document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
   if (previewing) $('cardMake').textContent = t('card.make');
   $('qrBtn').textContent = scene.showQR ? t('qr.back') : t('qr.show');
-  $('cardQR').textContent = scene.showQR ? t('card.tree') : t('card.qr');
+  syncViewSwitch();
   syncLetter();
   syncMusic();
   updateHint();
@@ -543,7 +578,7 @@ function refreshLang() {
   if (viewing) document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
   if (previewing) $('cardMake').textContent = t('card.make');
   $('qrBtn').textContent = scene.showQR ? t('qr.back') : t('qr.show');
-  $('cardQR').textContent = scene.showQR ? t('card.tree') : t('card.qr');
+  syncViewSwitch();
   syncLetter();
   syncMusic();
   updateHint();

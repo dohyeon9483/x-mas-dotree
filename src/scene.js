@@ -542,6 +542,28 @@ export class TreeScene {
     el.addEventListener('pointerleave', () => { if (!down) { this.hover = -1; this.ringHover = false; } });
   }
 
+  // QR이 아래 카드(편지·메시지)와 위쪽 버튼에 가리지 않게, 필요한 만큼만 화면을 위로 올림
+  // reserveBottom/Top: 화면 아래·위에서 비워둘 픽셀. resize()와 같은 계산으로 QR이 차지할 자리를 미리 구함
+  fitQRBetween(reserveBottom, reserveTop = 12) {
+    const parent = this.canvas.parentElement;
+    const w = parent.clientWidth, h = parent.clientHeight;
+    if (!w || !h) return;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const aspect = w / h;
+    const QR_HALF = 17; // QR 한 변 34칸의 절반 (share.js qrPoints)
+    let best = null, bestGap = -Infinity;
+    for (let L = 0; L <= 0.45001; L += 0.01) {
+      const fitH = CONTENT_H * (1 + 2.2 * L);
+      const dist = Math.max(fitH / (2 * tanH), CONTENT_W / (2 * tanH * aspect)) + 8;
+      const half = QR_HALF * (h / (2 * dist * tanH)) + 6; // QR 절반 높이(px) + 여유
+      const cy = h / 2 - L * h; // QR 가운데의 화면 위치
+      const gap = Math.min(h - reserveBottom - (cy + half), cy - half - reserveTop);
+      if (gap >= 0) { best = L; break; } // 들어가는 가장 작은 높이 → QR을 최대한 크게
+      if (gap > bestGap) { bestGap = gap; best = L; } // 안 들어가면 가장 덜 겹치는 높이
+    }
+    this.setLift(best);
+  }
+
   resize() {
     const parent = this.canvas.parentElement;
     const w = parent.clientWidth, h = parent.clientHeight;

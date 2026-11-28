@@ -332,3 +332,21 @@ input:focus, textarea:focus { border-color: var(--ui); }
 }
 /* 받는 사람 화면에선 메시지 카드와 안 겹치게 위로 (언어 버튼과 같은 높이) */
 .app.viewing .music-corner { bottom: auto; top: 56px; }
+
+/* 꾸미는 화면의 QR 보기: 아래 모서리 버튼이 편지 카드를 가리지 않게 잠깐 숨김 */
+.app:not(.viewing) .stage.qr .lang-toggle,
+.app:not(.viewing) .stage.qr .music-corner { display: none; }
+
+/* 받는 사람 화면·미리보기: 트리 / QR 전환 스위치 (카드 맨 위) */
+.view-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  margin: -4px 0 14px; padding: 4px;
+  background: #070a0e; border: 1px solid rgba(255, 255, 255, .14);
+}
+.view-switch button {
+  border: 0; background: transparent; color: var(--muted); padding: 9px 6px; cursor: pointer;
+  font-size: 14px; font-weight: 700;
+}
+.view-switch button:hover { color: var(--text); }
+.view-switch button.on { background: var(--ui); color: #0b0d11; box-shadow: 2px 2px 0 #000; }
+.card-actions { grid-template-columns: 1fr; }
