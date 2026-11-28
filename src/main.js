@@ -369,7 +369,9 @@ function bindEditor() {
   $('shareBtn').addEventListener('click', async () => {
     const url = await getShortUrl(); // 짧은 링크 (실패하면 긴 링크)
     const text = `${st.to ? t('share.to', { to: st.to }) : ''}${t('share.text')}${st.from ? `\nFrom. ${st.from}` : ''}`;
-    if (navigator.share) {
+    // 폰(터치 화면)에서만 공유 창, PC는 공유 창 없이 문구+링크를 바로 복사
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (navigator.share && touch) {
       try {
         await navigator.share({ title: t('share.title'), text: `${text}\n${url}` });
         track('share', { once: false });
