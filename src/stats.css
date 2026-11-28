@@ -53,3 +53,46 @@ th:first-child, td.date { text-align: left; }
 td.zero { color: #4a525e; }
 td.empty { text-align: center; color: var(--muted); padding: 24px; white-space: normal; }
 .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 20px; }
+
+/* 머리: 제목 + 기간 선택 */
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.period { display: flex; gap: 4px; background: #070a0e; padding: 4px; border: 1px solid var(--line); }
+.period button { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; }
+.period button.on { background: var(--text); color: #0b0d11; box-shadow: 2px 2px 0 var(--accent); }
+.note { font-size: 12px; color: var(--muted); }
+.tile.open .num { color: var(--open); }
+.tile.view .num { color: var(--view); }
+code { background: #070a0e; padding: 1px 5px; border: 1px solid var(--line); }
+
+/* 흐름 깔때기 */
+.funnel { display: grid; gap: 10px; margin-top: 14px; }
+.step { display: grid; grid-template-columns: 170px 1fr 70px 56px; align-items: center; gap: 10px; }
+.step .name { font-size: 13px; }
+.bar-wrap { height: 18px; background: #070a0e; border: 1px solid var(--line); }
+.fill { height: 100%; min-width: 2px; transition: width .4s; }
+.fill.s0 { background: var(--open); }
+.fill.s1 { background: #6fd6bf; }
+.fill.s2 { background: #5ec8ff; }
+.fill.s3 { background: var(--view); }
+.fill.s4 { background: var(--accent); }
+.step .n { text-align: right; font-variant-numeric: tabular-nums; }
+.step .conv { font-size: 12px; color: var(--muted); }
+
+/* QR vs 링크 */
+.split { margin-top: 14px; }
+.split-bar { display: flex; height: 22px; border: 1px solid var(--line); background: #070a0e; overflow: hidden; }
+.seg { min-width: 2px; }
+.seg.q { background: var(--view); }
+.seg.l { background: #5ec8ff; }
+.seg.o { background: #4a525e; }
+.seg.empty { flex: 1; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+.split-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.k::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.k.q::before { background: var(--view); }
+.k.l::before { background: #5ec8ff; }
+.k.o::before { background: #4a525e; }
+
+@media (max-width: 640px) {
+  .step { grid-template-columns: 1fr 60px 48px; }
+  .step .name { grid-column: 1 / -1; }
+}

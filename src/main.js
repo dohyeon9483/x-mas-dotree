@@ -6,8 +6,9 @@ import { buildRaw, normalize, anchorable, autoDecorate, MAX_DECOS, MAX_CARDS } f
 import { decodeState, shareUrl, makeQR, qrPoints, exportCard } from './share.js';
 import { contrastMapper } from './color.js';
 import { TreeScene } from './scene.js';
-import { track } from './track.js';
+import { track, trackDaily } from './track.js';
 import { mountCountdown } from './countdown.js';
+import { t, nameOf, applyStatic, onLang, setLang, getLang } from './i18n.js';
 import { Music, SONGS } from './music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +30,7 @@ const asViewer = () => viewing || previewing;
 function makeDefault() {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const pal = pick(PAL_KEYS);
-  const songs = SONGS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 2); // 무작위 2곡
+  const songs = [Math.floor(Math.random() * SONGS.length)]; // 무작위 1곡
   const s = {
     pal, topper: pick(['star', 'star', 'heart']), lights: true, seed: newSeed(),
     decos: [], cards: [], songs, to: '', msg: '', from: '',
@@ -40,7 +41,10 @@ function makeDefault() {
 function loadDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
-    return d && PALETTES[d.pal] && Array.isArray(d.decos) && Array.isArray(d.cards) ? { songs: [0], ...d } : null;
+    if (!(d && PALETTES[d.pal] && Array.isArray(d.decos) && Array.isArray(d.cards))) return null;
+    const s = { songs: [0], ...d };
+    s.songs = s.songs.slice(0, 1); // 예전 초안은 여러 곡일 수 있음 → 첫 곡만
+    return s;
   } catch { return null; }
 }
 function saveDraft() {
@@ -83,7 +87,7 @@ function refresh() {
   scene.setBrush(pal.ui);
   scene.setQRColor(contrastMapper(pal.bg, 7));
 
-  currentQR = makeQR(shareUrl(st));
+  currentQR = makeQR(shareUrl(st) + '&s=q'); // QR로 열면 s=q (사용 현황에서 QR/링크 구분)
   scene.setQR(qrPoints(currentQR));
   refreshTree();
   saveDraft();
@@ -96,8 +100,8 @@ function toggleQR() {
   const on = scene.toggle();
   if (on) track('qr');
   music.sfx(on ? 'toQR' : 'toTree');
-  $('qrBtn').textContent = on ? '트리로 돌아가기' : 'QR로 보기';
-  $('cardQR').textContent = on ? '트리 보기' : 'QR 보기';
+  $('qrBtn').textContent = on ? t('qr.back') : t('qr.show');
+  $('cardQR').textContent = on ? t('card.tree') : t('card.qr');
   $('stage').classList.toggle('qr', on);
   // 꾸미는 화면의 QR 보기: QR 아래에 내 편지를 미리 보여줌 (받는 사람 화면은 카드가 이미 있음)
   const showLetter = on && !asViewer();
@@ -109,7 +113,7 @@ function toggleQR() {
 
 function syncLetter() {
   $('letterTo').textContent = st.to ? `To. ${st.to}` : 'Dear.';
-  $('letterMsg').textContent = st.msg || '메시지를 쓰면 여기에 편지로 보여요';
+  $('letterMsg').textContent = st.msg || t('letter.empty');
   $('letterMsg').classList.toggle('empty', !st.msg);
   $('letterFrom').textContent = st.from ? `From. ${st.from}` : '';
 }
@@ -128,13 +132,12 @@ function markHinted() {
 function updateHint() {
   let text = '';
   if (scene.showQR) text = '';
-  else if (asViewer()) text = st.cards.length ? '봉투를 누르면 메시지가 열려요' : '';
-  else if (!hinted && ui.tool === 'deco') text = '트리를 눌러 장식을 붙여요';
+  else if (asViewer()) text = st.cards.length ? t('hint.envelope') : '';
   $('hint').textContent = text;
 }
 
 function openNote(text) {
-  $('noteText').textContent = text || '(빈 카드)';
+  $('noteText').textContent = text || t('note.empty');
   $('notePop').hidden = false;
   music.sfx('note');
 }
@@ -179,13 +182,15 @@ function paint(idx, first) {
   if (!anchorable(p) || (!first && tooClose(p))) return;
   if (ui.kind === CARD_KIND) {
     if (!first) return;
-    if (!cardText()) { toast('카드에 쓸 말을 먼저 적어주세요'); $('cardText').focus(); return; }
-    if (st.cards.length >= MAX_CARDS) return toast(`메시지 카드는 ${MAX_CARDS}장까지 붙일 수 있어요`);
+    if (!cardText()) { toast(t('toast.cardFirst')); $('cardText').focus(); return; }
+    if (st.cards.length >= MAX_CARDS) return toast(t('toast.cardMax', { n: MAX_CARDS }));
     st.cards.push([idx, cardText()]);
+    track('deco');
     $('cardText').value = '';
   } else {
-    if (st.decos.length >= MAX_DECOS) return toast(`장식은 ${MAX_DECOS}개까지 붙일 수 있어요`);
+    if (st.decos.length >= MAX_DECOS) return toast(t('toast.decoMax', { n: MAX_DECOS }));
     st.decos.push([idx, ui.kind]);
+    track('deco');
   }
   refreshTree();
   syncCount();
@@ -210,7 +215,7 @@ function buildPanel() {
     ['', p.star, '', p.leaves[1], p.orn[0], p.leaves[2], p.leaves[0], p.leaves[1], p.orn[1]].forEach((c) => {
       const d = document.createElement('b'); d.style.background = c || 'transparent'; icon.append(d);
     });
-    b.append(icon, p.name);
+    b.append(icon, Object.assign(document.createElement('span'), { className: 'sw-name', textContent: nameOf('pal', key, p.name) }));
     b.addEventListener('click', () => { st.pal = key; refresh(); });
     $('swatches').append(b);
   }
@@ -220,7 +225,7 @@ function buildPanel() {
 function renderOrnGrid() {
   const grid = $('ornGrid');
   grid.innerHTML = '';
-  const kinds = [...ORNAMENTS.map((o, i) => [i, o.name]), [CARD_KIND, CARD.name]];
+  const kinds = [...ORNAMENTS.map((o, i) => [i, nameOf('orn', o.id, o.name)]), [CARD_KIND, nameOf('orn', CARD.id, CARD.name)]];
   for (const [kind, name] of kinds) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -241,7 +246,7 @@ function renderOrnGrid() {
 }
 
 function syncCount() {
-  $('decoCount').textContent = `장식 ${st.decos.length}/${MAX_DECOS} · 카드 ${st.cards.length}/${MAX_CARDS}`;
+  $('decoCount').textContent = t('decoCount', { d: st.decos.length, dm: MAX_DECOS, c: st.cards.length, cm: MAX_CARDS });
   $('undo').disabled = history.length === 0;
 }
 
@@ -258,7 +263,7 @@ function syncUI() {
   $('lights').checked = st.lights;
   syncCount();
   const n = currentQR?.n ?? 0;
-  $('qrInfo').textContent = n > 69 ? '장식·메시지가 많을수록 QR이 촘촘해져요' : ''; // 촘촘해졌을 때만 알려줌
+  $('qrInfo').textContent = n > 69 ? t('qrDense') : ''; // 촘촘해졌을 때만 알려줌
   updateHint();
 }
 
@@ -282,7 +287,7 @@ function bindEditor() {
   });
   $('autoDeco').addEventListener('click', () => {
     const room = MAX_DECOS - st.decos.length;
-    if (room <= 0) return toast(`장식은 ${MAX_DECOS}개까지예요`);
+    if (room <= 0) return toast(t('toast.decoMax', { n: MAX_DECOS }));
     pushHistory();
     st.decos.push(...autoDecorate(raw, newSeed(), Math.min(10, room), [...st.decos, ...st.cards].map((d) => d[0])));
     refresh();
@@ -308,17 +313,17 @@ function bindEditor() {
     a.download = `dotree-${st.to || 'xmas'}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast('QR 이미지를 저장했어요 · 카톡엔 링크도 같이 보내면 바로 열려요', 3200);
+    toast(t('toast.saved'), 3200);
     track('save', { once: false });
   });
 
   // 링크 공유: 폰에선 공유 창(카톡 등)이 바로 뜨고, 안 되는 곳에선 복사로
   $('shareBtn').addEventListener('click', async () => {
-    const url = shareUrl(st);
-    const text = `${st.to ? `${st.to}에게 ` : ''}크리스마스 트리 카드가 도착했어요 🎄${st.from ? `\nFrom. ${st.from}` : ''}`;
+    const url = shareUrl(st) + '&s=l'; // 링크로 열면 s=l
+    const text = `${st.to ? t('share.to', { to: st.to }) : ''}${t('share.text')}${st.from ? `\nFrom. ${st.from}` : ''}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: '도트리 크리스마스 카드', text, url });
+        await navigator.share({ title: t('share.title'), text, url });
         track('share', { once: false });
         return;
       } catch (e) {
@@ -326,7 +331,7 @@ function bindEditor() {
       }
     }
     if (await copyText(`${text}\n${url}`)) {
-      toast('공유 문구와 링크를 복사했어요 · 카톡에 붙여넣기 하세요', 3000);
+      toast(t('toast.copiedShare'), 3000);
       track('copy', { once: false });
     }
   });
@@ -344,7 +349,7 @@ async function copyText(text) {
     ta.select();
     const ok = document.execCommand('copy');
     ta.remove();
-    if (!ok) toast('복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요', 3000);
+    if (!ok) toast(t('toast.copyFail'), 3000);
     return ok;
   }
 }
@@ -364,15 +369,15 @@ function showViewerUI() {
   scene.setLift(0.14); // 아래 메시지 카드에 트리·링이 가리지 않게 (카운트다운은 항상 화면 맨 위)
   scene.setTool('rotate');
   $('card').hidden = false;
-  $('cardTo').textContent = st.to ? `To. ${st.to}` : '메리 크리스마스!';
-  $('cardMsg').textContent = st.msg || '트리를 탭해보세요 ✦';
+  $('cardTo').textContent = st.to ? `To. ${st.to}` : t('card.merry');
+  $('cardMsg').textContent = st.msg || t('card.tap');
   $('cardFrom').textContent = st.from ? `From. ${st.from}` : '';
 }
 
 function setupViewer() {
   showViewerUI();
   $('cardMake').href = location.pathname;
-  document.title = st.from ? `${st.from}님의 크리스마스 트리 · 도트리` : '크리스마스 트리 · 도트리';
+  document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
 }
 $('cardQR').addEventListener('click', toggleQR);
 
@@ -386,7 +391,7 @@ function enterPreview() {
   showViewerUI();
   $('app').classList.add('previewing');
   $('previewBar').hidden = false;
-  $('cardMake').textContent = '나도 트리 만들기';
+  $('cardMake').textContent = t('card.make');
   updateHint();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -408,7 +413,7 @@ $('cardMake').addEventListener('click', (e) => {
   if (viewing) track('make');
   if (!previewing) return;
   e.preventDefault();
-  toast('받는 사람은 여기서 자기 트리를 만들러 가요');
+  toast(t('toast.previewMake'));
 });
 
 pal = PALETTES[st.pal];
@@ -416,6 +421,12 @@ scene.setTool(ui.tool);
 if (viewing) setupViewer();
 else bindEditor();
 track(viewing ? 'view' : 'open');
+trackDaily(viewing ? 'view' : 'open');
+if (viewing) {
+  const src = new URLSearchParams(location.search).get('s');
+  if (src === 'q') track('vqr');
+  else if (src === 'l') track('vlink');
+}
 mountCountdown($('countdown'));
 refresh();
 
@@ -437,14 +448,14 @@ scene.setBeat(() => music.beatPulse()); // 전구·별이 박자에 맞춰 반�
 function syncMusic() {
   musicBtn.hidden = !st.songs.length;
   musicBtn.setAttribute('aria-pressed', String(music.playing));
-  musicBtn.textContent = !music.playing ? '♪ 음악 켜기' : music.blocked ? '♪ 화면을 누르면 음악이 나와요' : `♪ ${music.songName}`;
+  musicBtn.textContent = !music.playing ? t('music.on') : music.blocked ? t('music.tap') : `♪ ${nameOf('song', SONGS[music.songIdx]?.id, music.songName)}`;
   document.querySelectorAll('.song').forEach((b) => {
     const i = Number(b.dataset.i);
     const on = st.songs.includes(i);
     b.classList.toggle('on', on);
     b.classList.toggle('now', music.playing && music.songIdx === i);
-    b.querySelector('.box').textContent = on ? String(st.songs.indexOf(i) + 1) : '';
-    b.querySelector('.play').textContent = music.playing && music.songIdx === i ? '♪ 재생 중' : '';
+    b.querySelector('.box').textContent = on ? '✓' : '';
+    b.querySelector('.play').textContent = music.playing && music.songIdx === i ? t('music.playing') : '';
   });
 }
 music.onChange = syncMusic;
@@ -464,15 +475,40 @@ if (!viewing) {
     b.className = 'song';
     b.dataset.i = i;
     b.innerHTML = '<span class="box"></span><span class="title"></span><span class="play"></span>';
-    b.querySelector('.title').textContent = s.name;
+    b.querySelector('.title').textContent = nameOf('song', s.id, s.name);
     b.addEventListener('click', () => {
-      const at = st.songs.indexOf(i);
-      if (at >= 0) st.songs.splice(at, 1);
-      else st.songs.push(i);
+      const picked = st.songs[0] === i;
+      st.songs = picked ? [] : [i]; // 곡은 하나만 (고른 곡을 다시 누르면 음악 없음)
       music.setPlaylist(st.songs);
-      if (at < 0) music.playSong(i); // 새로 고른 곡은 바로 미리듣기
+      if (!picked) music.playSong(i); // 새로 고른 곡은 바로 들어보기
       refresh(); // 링크/QR에 반영
       syncMusic();
+
+// ---------- 언어 (한국어 / English) ----------
+// 왼쪽 아래 버튼으로 전환. 새로고침 없이 문구·이름만 다시 그림 (꾸민 트리·음악은 그대로)
+function refreshLang() {
+  $('langBtn').textContent = t('lang.toggle');
+  $('langBtn').setAttribute('aria-label', t('lang.aria'));
+  if (!viewing) {
+    document.title = t('meta.title');
+    document.querySelectorAll('.sw').forEach((b) => { b.querySelector('.sw-name').textContent = nameOf('pal', b.dataset.pal, PALETTES[b.dataset.pal].name); });
+    renderOrnGrid();
+    document.querySelectorAll('.song').forEach((b) => { const s = SONGS[+b.dataset.i]; b.querySelector('.title').textContent = nameOf('song', s.id, s.name); });
+    syncUI();
+  }
+  if (viewing || previewing) showViewerUI();
+  if (viewing) document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
+  if (previewing) $('cardMake').textContent = t('card.make');
+  $('qrBtn').textContent = scene.showQR ? t('qr.back') : t('qr.show');
+  $('cardQR').textContent = scene.showQR ? t('card.tree') : t('card.qr');
+  syncLetter();
+  syncMusic();
+  updateHint();
+}
+$('langBtn').addEventListener('click', () => setLang(getLang() === 'ko' ? 'en' : 'ko'));
+onLang(refreshLang);
+applyStatic();
+refreshLang();
     });
     $('songs').append(b);
   });
@@ -490,3 +526,29 @@ const unlock = () => {
 };
 unlockEvents.forEach((ev) => window.addEventListener(ev, unlock, true));
 syncMusic();
+
+// ---------- 언어 (한국어 / English) ----------
+// 왼쪽 아래 버튼으로 전환. 새로고침 없이 문구·이름만 다시 그림 (꾸민 트리·음악은 그대로)
+function refreshLang() {
+  $('langBtn').textContent = t('lang.toggle');
+  $('langBtn').setAttribute('aria-label', t('lang.aria'));
+  if (!viewing) {
+    document.title = t('meta.title');
+    document.querySelectorAll('.sw').forEach((b) => { b.querySelector('.sw-name').textContent = nameOf('pal', b.dataset.pal, PALETTES[b.dataset.pal].name); });
+    renderOrnGrid();
+    document.querySelectorAll('.song').forEach((b) => { const s = SONGS[+b.dataset.i]; b.querySelector('.title').textContent = nameOf('song', s.id, s.name); });
+    syncUI();
+  }
+  if (viewing || previewing) showViewerUI();
+  if (viewing) document.title = st.from ? t('title.from', { from: st.from }) : t('title.view');
+  if (previewing) $('cardMake').textContent = t('card.make');
+  $('qrBtn').textContent = scene.showQR ? t('qr.back') : t('qr.show');
+  $('cardQR').textContent = scene.showQR ? t('card.tree') : t('card.qr');
+  syncLetter();
+  syncMusic();
+  updateHint();
+}
+$('langBtn').addEventListener('click', () => setLang(getLang() === 'ko' ? 'en' : 'ko'));
+onLang(refreshLang);
+applyStatic();
+refreshLang();

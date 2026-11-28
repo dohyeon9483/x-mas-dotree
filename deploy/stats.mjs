@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const LOG_DIR = process.env.DOTREE_LOG_DIR || '/var/log/caddy';
 const OUT_DIR = process.env.DOTREE_STATS_DIR || '/var/lib/dotree';
-const EVENTS = new Set(['open', 'view', 'qr', 'save', 'share', 'copy', 'preview', 'make']);
+const EVENTS = new Set(['open', 'view', 'uopen', 'uview', 'vqr', 'vlink', 'deco', 'qr', 'save', 'share', 'copy', 'preview', 'make']);
 
 const kstDay = (ts) => new Date(ts * 1000 + 9 * 3600e3).toISOString().slice(0, 10);
 

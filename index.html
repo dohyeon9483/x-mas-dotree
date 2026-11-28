@@ -22,26 +22,28 @@
   <body>
     <div class="app" id="app">
       <main class="stage" id="stage">
-        <canvas id="c" aria-label="크리스마스 트리"></canvas>
+        <canvas id="c" aria-label="크리스마스 트리" data-i18n-aria="canvas.aria"></canvas>
         <header class="top">
           <div class="xmas-count" id="countdown" aria-live="off"></div>
         </header>
 
+        <button class="lang-toggle" id="langBtn" type="button"></button>
+        <button class="pill music music-corner" id="musicBtn" type="button" aria-pressed="false">♪ 음악 켜기</button>
+
         <div class="note-pop" id="notePop" hidden>
           <div class="note-paper">
             <p class="note-text" id="noteText"></p>
-            <button class="btn small" id="noteClose" type="button">닫기</button>
+            <button class="btn small" id="noteClose" type="button" data-i18n="close">닫기</button>
           </div>
         </div>
 
         <div class="bottom-ui">
           <div class="pills">
             <span class="pill" id="hint"></span>
-            <button class="pill music" id="musicBtn" type="button" aria-pressed="false">♪ 음악 켜기</button>
           </div>
           <div class="preview-bar" id="previewBar" hidden>
-          <span>👀 받는 사람에게 이렇게 보여요</span>
-          <button class="btn small primary" id="previewExit" type="button">← 꾸미기로 돌아가기</button>
+          <span data-i18n="preview.bar">👀 받는 사람에게 이렇게 보여요</span>
+          <button class="btn small primary" id="previewExit" type="button" data-i18n="preview.exit">← 꾸미기로 돌아가기</button>
         </div>
           <div class="letter" id="letter" hidden>
             <span class="letter-stamp" aria-hidden="true"></span>
@@ -64,63 +66,63 @@
       <aside class="panel" id="panel">
         <div class="panel-body">
           <section>
-            <h3>컬러</h3>
+            <h3 data-i18n="sec.color">컬러</h3>
             <div class="swatches" id="swatches"></div>
           </section>
 
           <section>
-            <h3>장식 붙이기 <span id="decoCount"></span></h3>
+            <h3><span data-i18n="sec.deco">장식 붙이기</span> <span id="decoCount"></span></h3>
             <div class="seg" data-key="tool">
-              <button data-v="deco" type="button">붙이기</button>
-              <button data-v="erase" type="button">지우개</button>
-              <button data-v="rotate" type="button">돌려보기</button>
+              <button data-v="deco" type="button" data-i18n="tool.deco">붙이기</button>
+              <button data-v="erase" type="button" data-i18n="tool.erase">지우개</button>
+              <button data-v="rotate" type="button" data-i18n="tool.rotate">돌려보기</button>
             </div>
             <div class="orn-grid" id="ornGrid"></div>
             <div id="cardOpts" hidden>
-              <input id="cardText" maxlength="20" placeholder="카드에 쓸 말 (20자) → 트리를 눌러 붙이기" autocomplete="off" />
+              <input id="cardText" maxlength="20" placeholder="카드에 쓸 말 (20자) → 트리를 눌러 붙이기" data-i18n-ph="cardText.ph" autocomplete="off" />
             </div>
             <div class="quick">
-              <button class="chip" id="undo" type="button">↶ 되돌리기</button>
-              <button class="chip" id="autoDeco" type="button">✦ 자동 꾸미기</button>
-              <button class="chip" id="clearDecos" type="button">모두 떼기</button>
+              <button class="chip" id="undo" type="button" data-i18n="undo">↶ 되돌리기</button>
+              <button class="chip" id="autoDeco" type="button" data-i18n="autoDeco">✦ 자동 꾸미기</button>
+              <button class="chip" id="clearDecos" type="button" data-i18n="clearDecos">모두 떼기</button>
             </div>
           </section>
 
           <section>
-            <h3>트리</h3>
+            <h3 data-i18n="sec.tree">트리</h3>
             <div class="field">
-              <span class="label">꼭대기</span>
+              <span class="label" data-i18n="topper">꼭대기</span>
               <div class="seg small" data-key="topper">
-                <button data-v="star" type="button">별</button>
-                <button data-v="heart" type="button">하트</button>
-                <button data-v="none" type="button">없음</button>
+                <button data-v="star" type="button" data-i18n="top.star">별</button>
+                <button data-v="heart" type="button" data-i18n="top.heart">하트</button>
+                <button data-v="none" type="button" data-i18n="top.none">없음</button>
               </div>
             </div>
             <div class="row">
-              <label class="switch"><input type="checkbox" id="lights" /><span></span>반짝이는 전구 줄</label>
+              <label class="switch"><input type="checkbox" id="lights" /><span></span><em data-i18n="lights">반짝이는 전구 줄</em></label>
             </div>
           </section>
 
           <section>
-            <h3>음악</h3>
+            <h3 data-i18n="sec.music">음악</h3>
             <div class="songs" id="songs"></div>
-            <p class="note">고른 순서대로 이어서 나오고, 받는 사람에게도 들려요.</p>
+            <p class="note" data-i18n="music.note">고른 순서대로 이어서 나오고, 받는 사람에게도 들려요.</p>
           </section>
 
           <section>
-            <h3>받는 사람에게 보일 메시지</h3>
-            <input id="to" maxlength="12" placeholder="받는 사람 (예: 지민)" autocomplete="off" />
-            <textarea id="msg" maxlength="60" rows="3" placeholder="전하고 싶은 말 (최대 60자)"></textarea>
-            <input id="from" maxlength="12" placeholder="보내는 사람" autocomplete="off" />
+            <h3 data-i18n="sec.msg">받는 사람에게 보일 메시지</h3>
+            <input id="to" maxlength="12" placeholder="받는 사람 (예: 지민)" data-i18n-ph="to.ph" autocomplete="off" />
+            <textarea id="msg" maxlength="60" rows="3" placeholder="전하고 싶은 말 (최대 60자)" data-i18n-ph="msg.ph"></textarea>
+            <input id="from" maxlength="12" placeholder="보내는 사람" data-i18n-ph="from.ph" autocomplete="off" />
           </section>
         </div>
 
         <div class="dock">
           <button class="btn primary huge" id="qrBtn" type="button">QR로 보기</button>
           <div class="grid3">
-            <button class="btn share" id="shareBtn" type="button">링크 공유</button>
-            <button class="btn" id="previewBtn" type="button">미리보기</button>
-            <button class="btn" id="save" type="button">QR 저장</button>
+            <button class="btn share" id="shareBtn" type="button" data-i18n="share">링크 공유</button>
+            <button class="btn" id="previewBtn" type="button" data-i18n="preview">미리보기</button>
+            <button class="btn" id="save" type="button" data-i18n="save">QR 저장</button>
           </div>
           <p class="note center" id="qrInfo"></p>
         </div>

@@ -1,4 +1,5 @@
 import qrcode from 'qrcode-generator';
+import { t } from './i18n.js';
 import { mulberry32, MAX_DECOS, MAX_CARDS, CARD_LEN } from './tree.js';
 import { PALETTES, PAL_KEYS } from './palettes.js';
 import { ORNAMENTS } from './ornaments.js';
@@ -154,7 +155,7 @@ function drawLetter(ctx, st, pal, x, y, w, h) {
     lines.forEach((l, i) => ctx.fillText(l, left, ty + 14 + (i + 1) * lineGap));
   } else {
     ctx.globalAlpha = 0.45;
-    ctx.fillText('카메라로 스캔하면 트리와 함께 열려요', left, ty + 14 + lineGap);
+    ctx.fillText(t('export.scan'), left, ty + 14 + lineGap);
     ctx.globalAlpha = 1;
   }
   if (st.from) {
@@ -221,7 +222,7 @@ export async function exportCard({ qr, st, raw, tree }) {
   ctx.fillStyle = pal.ink;
   ctx.globalAlpha = 0.5;
   ctx.font = '24px Galmuri11, monospace';
-  ctx.fillText('made with 도트리', W / 2, H - 34);
+  ctx.fillText(t('export.made'), W / 2, H - 34);
   ctx.globalAlpha = 1;
 
   return new Promise((res) => cv.toBlob(res, 'image/png'));

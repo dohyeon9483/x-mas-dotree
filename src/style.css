@@ -310,3 +310,25 @@ input:focus, textarea:focus { border-color: var(--ui); }
 .xc-labels span { text-align: center; }
 /* QR일 땐 숨김 (QR·편지와 겹치지 않게) */
 .stage.qr .xmas-count { display: none; }
+
+/* 언어 전환: 트리 화면 왼쪽 아래 */
+.lang-toggle {
+  position: absolute; left: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; font-size: 12px; cursor: pointer;
+  color: var(--text); background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, .22); box-shadow: 2px 2px 0 rgba(0, 0, 0, .5);
+}
+.lang-toggle::before { content: '🌐'; font-size: 12px; }
+.lang-toggle:hover { border-color: var(--ui); color: var(--ui); }
+.switch em { font-style: normal; }
+/* 받는 사람 화면에선 메시지 카드와 안 겹치게 위로 */
+.app.viewing .lang-toggle { bottom: auto; top: 56px; }
+
+/* 음악 버튼: 트리 화면 오른쪽 아래 (왼쪽 아래 언어 버튼과 대칭) */
+.music-corner {
+  position: absolute; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 3;
+  max-width: calc(50% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 받는 사람 화면에선 메시지 카드와 안 겹치게 위로 (언어 버튼과 같은 높이) */
+.app.viewing .music-corner { bottom: auto; top: 56px; }

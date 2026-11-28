@@ -10,26 +10,51 @@
   <body>
     <main class="wrap">
       <header>
-        <h1><span class="star">✦</span> 도트리 사용 현황</h1>
-        <p class="sub" id="updated">불러오는 중…</p>
+        <div>
+          <h1><span class="star">✦</span> 도트리 사용 현황</h1>
+          <p class="sub" id="updated">불러오는 중…</p>
+        </div>
+        <div class="period" id="period">
+          <button type="button" data-p="all">전체</button>
+          <button type="button" data-p="7">최근 7일</button>
+          <button type="button" data-p="1">오늘</button>
+        </div>
       </header>
 
       <section class="tiles" id="tiles"></section>
 
       <section class="panel">
         <div class="panel-head">
-          <h2>날짜별</h2>
-          <div class="legend"><span class="sw open"></span>트리 만들러 옴 <span class="sw view"></span>받은 트리 열어봄</div>
+          <h2>흐름 — 어디서 많이 빠지나</h2>
+          <span class="note">기기 기준이 아닌 단계는 횟수예요</span>
+        </div>
+        <div class="funnel" id="funnel"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>받은 트리를 어떻게 열었나</h2>
+        </div>
+        <div class="split" id="split"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>최근 30일 방문 기기</h2>
+          <div class="legend"><span class="sw open"></span>만들러 온 기기 <span class="sw view"></span>받은 트리 연 기기</div>
         </div>
         <div class="chart" id="chart"></div>
       </section>
 
       <section class="panel">
-        <h2>자세히</h2>
+        <h2>날짜별 자세히</h2>
         <div class="table-wrap"><table id="table"></table></div>
       </section>
 
-      <p class="foot">숫자만 셉니다. 편지·트리 내용·이름은 저장하지 않고, 같은 사람이 여러 번 열면 여러 번으로 세요.</p>
+      <p class="foot">
+        숫자만 셉니다. 편지·트리 내용·이름은 저장하지 않아요.<br />
+        방문 기기는 브라우저마다 하루에 한 번만 세요. 내 기기를 빼려면 사이트 주소 끝에 <code>?nostat</code> 을 붙여 한 번 열어주세요 (<code>?stat</code> 으로 다시 셈).
+      </p>
     </main>
     <script type="module" src="/src/stats.js"></script>
   </body>
