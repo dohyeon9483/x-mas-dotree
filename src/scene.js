@@ -592,6 +592,12 @@ export class TreeScene {
     this.setLift(best);
   }
 
+  applyCam(lift) {
+    const [w, h] = this._wh || [1, 1];
+    if (lift) this.camera.setViewOffset(w, h, 0, h * lift, w, h);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  }
   resize() {
     const parent = this.canvas.parentElement;
     const w = parent.clientWidth, h = parent.clientHeight;
@@ -609,9 +615,9 @@ export class TreeScene {
       this.lift = (bottom - top) / (2 * h);
       fitScale = h / free;
     }
-    if (this.lift) this.camera.setViewOffset(w, h, 0, h * this.lift, w, h);
-    else this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix();
+    // 화면 위치(lift)와 거리(dist)는 목표값만 정하고, 실제 카메라는 frame()에서 부드럽게 따라감 (카드가 나타날 때 뚝 끊기지 않게)
+    this._wh = [w, h];
+    this.applyCam(this.camLift ?? (this.lift || 0));
     const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // 화면을 위로 올린 만큼(lift) 조금 멀리서 봐서 별까지 잘리지 않게
     const fitH = CONTENT_H * (fitScale ?? 1 + 2.2 * (this.lift || 0));
@@ -670,7 +676,18 @@ export class TreeScene {
     // QR 상태에선 블룸을 꺼서 모듈 경계를 또렷하게 (스캔용)
     this.bloom.strength = 0.85 * fade * (1 + 0.2 * beat);
 
-    this.camera.position.set(0, 7 * (1 - P), this.dist);
+    // 카메라 거리·화면 위치를 목표값으로 천천히 (약 0.8초)
+    const goalLift = this.lift || 0;
+    if (this.camDist == null) { this.camDist = this.dist; this.camLift = goalLift; }
+    const ek = 1 - Math.pow(0.004, dt);
+    if (Math.abs(this.dist - this.camDist) > 0.002 || Math.abs(goalLift - this.camLift) > 0.0002) {
+      this.camDist += (this.dist - this.camDist) * ek;
+      this.camLift += (goalLift - this.camLift) * ek;
+      this.applyCam(this.camLift);
+    } else if (this.camDist !== this.dist || this.camLift !== goalLift) {
+      this.camDist = this.dist; this.camLift = goalLift; this.applyCam(goalLift);
+    }
+    this.camera.position.set(0, 7 * (1 - P), this.camDist);
     this.camera.lookAt(0, -2 * (1 - P), 0);
     this.composer.render();
   }

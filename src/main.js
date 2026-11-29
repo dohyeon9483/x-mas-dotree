@@ -142,9 +142,13 @@ function fitTree() {
   // 오른쪽 아래 모서리 버튼(.corner)은 옆에 비켜 있으니 자리를 빼지 않음 → 트리가 화면 바닥까지 커짐
   for (const el of [$('countdown'), ...document.querySelectorAll('.bottom-ui > :not(.corner)')]) {
     if (!el || el.hidden || !el.offsetParent || !el.offsetHeight) continue;
+    // 올라오는 애니메이션 중이어도 최종 자리로 계산 (움직이는 중에 재면 트리가 두 번 줄어듦)
     const r = el.getBoundingClientRect();
-    if (r.top + r.height / 2 < mid) top = Math.max(top, r.bottom);
-    else bottom = Math.min(bottom, r.top);
+    const tr = getComputedStyle(el).transform;
+    const dy = tr && tr !== "none" ? new DOMMatrix(tr).m42 : 0;
+    const rTop = r.top - dy, rBottom = r.bottom - dy;
+    if (rTop + r.height / 2 < mid) top = Math.max(top, rBottom);
+    else bottom = Math.min(bottom, rTop);
   }
   scene.setFrame(top - sr.top + 4, sr.bottom - bottom + 4);
 }
@@ -419,7 +423,7 @@ const corner = document.querySelector('.corner');
 const cornerHome = { parent: corner.parentNode, next: corner.nextSibling };
 function showViewerUI() {
   $('app').classList.add('viewing');
-  $('card').querySelector('.card-actions').before(corner); // 카드 안: 메시지 아래, '나도 트리 만들기' 위
+  $('card').prepend(corner); // 카드 안 오른쪽 위: 작은 ♪ · EN 아이콘
   requestAnimationFrame(() => { syncLangBtn(); syncMusic(); }); // 음악 준비가 끝난 뒤 (처음 열 땐 아직 준비 전)
   scene.setTool('rotate');
   // 메시지 카드가 올라오는 애니메이션이 끝난 뒤 자리를 재서, 카드·전광판 사이에 트리를 맞춤
@@ -538,7 +542,14 @@ function openIntro() {
     setTimeout(() => { el.hidden = true; syncMusic(); }, 700),
     setTimeout(() => { if (scene.showQR) toggleQR(); }, 500),
     // QR → 트리 변신(약 1.6초)이 끝날 즈음 메시지 카드
-    setTimeout(() => { if (!el.hidden || scene.showQR) return; $("card").hidden = false; requestAnimationFrame(fitTree); }, 2100),
+    // 트리로 거의 다 모였을 때 카드가 천천히 올라오고, 트리는 남은 자리에 맞춰 부드럽게 작아짐
+    setTimeout(() => {
+      if (!el.hidden || scene.showQR) return;
+      $("card").classList.add("card-in");
+      $("card").hidden = false;
+      requestAnimationFrame(fitTree);
+      introTimers.push(setTimeout(fitTree, 1000)); // 올라오는 애니메이션이 끝난 실제 자리로 한 번 더
+    }, 1800),
   );
 }
 function closeIntro() {
@@ -583,7 +594,7 @@ function syncMusic() {
   musicBtn.setAttribute('aria-pressed', String(music.playing));
   // 모서리 음악 버튼은 ♪ 하나만 보이고, 켜짐 여부는 색으로 (곡 이름은 설명으로)
   const musicLabel = !music.playing ? t('music.on') : music.blocked ? t('music.tap') : `♪ ${nameOf('song', SONGS[music.songIdx]?.id, music.songName)}`;
-  musicBtn.textContent = asViewer() ? musicLabel : '♪'; // 받는 사람 화면: 가운데에 곡 이름까지
+  musicBtn.textContent = '♪'; // 켜고 끄는 음표 (곡 이름은 설명으로)
   musicBtn.title = musicLabel;
   musicBtn.setAttribute('aria-label', musicLabel);
   document.querySelectorAll('.song').forEach((b) => {
@@ -650,7 +661,7 @@ $('panel').addEventListener('focusout', () => $('app').classList.remove('typing'
 // ---------- 언어 (한국어 / English) ----------
 // 언어 버튼 글자: 꾸미는 화면은 짧게(EN/한), 받는 사람 화면은 길게(English/한국어)
 function syncLangBtn() {
-  $('langBtn').textContent = asViewer() ? t('lang.toggle') : getLang() === 'ko' ? 'EN' : '한';
+  $('langBtn').textContent = getLang() === 'ko' ? 'EN' : '한';
 }
 // 왼쪽 아래 버튼으로 전환. 새로고침 없이 문구·이름만 다시 그림 (꾸민 트리·음악은 그대로)
 function refreshLang() {
