@@ -123,7 +123,7 @@ function fitQR() {
   }
   // 위: 화면 위쪽 절반에 떠 있는 버튼들의 아래 끝
   let topBottom = sr.top;
-  for (const el of [$('langBtn'), $('musicBtn')]) {
+  for (const el of [$('countdown'), $('langBtn'), $('musicBtn')]) { // 위: 전광판까지 비워둠
     if (!shown(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.top < sr.top + sr.height / 2) topBottom = Math.max(topBottom, r.bottom);

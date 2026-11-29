@@ -300,7 +300,6 @@ input:focus, textarea:focus { border-color: var(--ui); }
 .xc-labels { display: flex; margin-top: 3px; font: 10px Galmuri9, var(--font); color: var(--muted); }
 .xc-labels span { text-align: center; }
 /* QR일 땐 숨김 (QR·편지와 겹치지 않게) */
-.stage.qr .xmas-count { display: none; }
 
 /* 오른쪽 아래 모서리: 같은 모양의 네모 버튼을 세로로 (음악 · 언어 · QR)
    가운데 아래를 비워 두어 트리를 화면 바닥까지 크게 보여줌 */

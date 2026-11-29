@@ -174,12 +174,13 @@ export class TreeScene {
     }
     S.live = 1.4;
   }
-  setLift(f) { this.lift = f; this.frameInset = null; this.resize(); }
+  setLift(f) { this.lift = f; this.frameInset = null; this.qrFit = null; this.resize(); }
   // 트리를 화면 위·아래의 다른 요소(전광판·버튼·카드)가 차지한 자리(px)를 뺀 빈 공간 안에 딱 맞춤
   setFrame(top, bottom) {
     const f = this.frameInset;
     if (f && Math.abs(f.top - top) < 1 && Math.abs(f.bottom - bottom) < 1) return;
     this.frameInset = { top, bottom };
+    this.qrFit = null;
     this.resize();
   } // 화면 아래가 카드로 가려질 때 트리를 위로
   // 배경: 가운데가 밝은 그라디언트 + 가장자리 비네트
@@ -577,19 +578,13 @@ export class TreeScene {
     const w = parent.clientWidth, h = parent.clientHeight;
     if (!w || !h) return;
     const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const aspect = w / h;
     const QR_HALF = 17; // QR 한 변 34칸의 절반 (share.js qrPoints)
-    let best = null, bestGap = -Infinity;
-    for (let L = 0; L <= 0.45001; L += 0.01) {
-      const fitH = CONTENT_H * (1 + 2.2 * L);
-      const dist = Math.max(fitH / (2 * tanH), CONTENT_W / (2 * tanH * aspect)) + 8;
-      const half = QR_HALF * (h / (2 * dist * tanH)) + 6; // QR 절반 높이(px) + 여유
-      const cy = h / 2 - L * h; // QR 가운데의 화면 위치
-      const gap = Math.min(h - reserveBottom - (cy + half), cy - half - reserveTop);
-      if (gap >= 0) { best = L; break; } // 들어가는 가장 작은 높이 → QR을 최대한 크게
-      if (gap > bestGap) { bestGap = gap; best = L; } // 안 들어가면 가장 덜 겹치는 높이
-    }
-    this.setLift(best);
+    // 위(전광판)와 아래(카드·버튼) 사이 빈 공간의 정가운데에, 그 공간에 꽉 차게
+    const free = Math.max(h * 0.3, h - reserveBottom - reserveTop);
+    const halfPx = Math.max(40, Math.min(free / 2 - 6, w / 2 - 14)); // QR 절반 크기(px)
+    this.qrFit = { lift: (reserveBottom - reserveTop) / (2 * h), dist: (QR_HALF * h) / (2 * tanH * halfPx) };
+    this.frameInset = null;
+    this.resize();
   }
 
   applyCam(lift) {
@@ -609,7 +604,8 @@ export class TreeScene {
     this.camera.aspect = aspect;
     // 빈 공간(frameInset)이 정해져 있으면: 그 가운데로 옮기고, 그 높이에 트리가 다 들어오게 거리 조절
     let fitScale = null;
-    if (this.frameInset) {
+    if (this.qrFit) this.lift = this.qrFit.lift;
+    else if (this.frameInset) {
       const { top, bottom } = this.frameInset;
       const free = Math.max(h * 0.35, h - top - bottom);
       this.lift = (bottom - top) / (2 * h);
@@ -621,7 +617,7 @@ export class TreeScene {
     const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // 화면을 위로 올린 만큼(lift) 조금 멀리서 봐서 별까지 잘리지 않게
     const fitH = CONTENT_H * (fitScale ?? 1 + 2.2 * (this.lift || 0));
-    this.dist = Math.max(fitH / (2 * tanH), CONTENT_W / (2 * tanH * aspect)) + 8;
+    this.dist = this.qrFit ? this.qrFit.dist : Math.max(fitH / (2 * tanH), CONTENT_W / (2 * tanH * aspect)) + 8;
     // 달은 화면 왼쪽 위에
     const hh = tanH * SKY_D, hw = hh * aspect;
     this.skyHalf = [hw, hh];
